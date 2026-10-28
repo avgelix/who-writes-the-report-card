@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Who Writes the Report Card</title>
+  <meta name="description" content="A scrollytelling explainer that walks you, as a nine-year-old test taker, through the decisions behind the Nation's Report Card, using real NAEP data.">
+  <meta name="color-scheme" content="light dark">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/story.css">
+  <link rel="stylesheet" href="css/components.css">
+
+  <!-- D3 runs first (deferred scripts and modules execute in document order). -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#prologue">Skip to the story</a>
+
+<div class="page">
+
+  <!-- ============================================================
+       Opening screen
+       ============================================================ -->
+  <header class="hero">
+    <svg id="doodles" class="doodles" viewBox="0 0 600 520" aria-hidden="true" focusable="false"></svg>
+    <h1>Who writes the <em>Nation's Report Card</em>?</h1>
+    <p class="lede">Every few years, a stranger walks into a classroom and hands a nine-year-old a test booklet. The results become the Nation's Report Card. This is a walk through how that card gets written, told from inside the classroom. You are the nine-year-old.</p>
+    <p class="scroll-cue" aria-hidden="true">
+      <span>Scroll to see more</span>
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </p>
+  </header>
+
+  <main>
+
+    <!-- ============================================================
+         Prologue · You are a 9 year old
+         ============================================================ -->
+    <section class="act" id="prologue" aria-labelledby="prologue-title">
+      <header class="act-intro act-intro--prologue">
+        <p class="eyebrow">Prologue</p>
+        <h2 id="prologue-title">You are a 9 year old</h2>
+        <p>The test you are about to take does not grade you. It grades the country. That is why it is called the Nation's Report Card.</p>
+
+        <div class="chooser" role="group" aria-labelledby="chooser-title">
+          <svg id="your-face" class="chooser-preview" viewBox="-38 -41 76 76" width="120" height="120" aria-hidden="true" focusable="false"></svg>
+          <div class="chooser-parts">
+            <p class="kicker" id="chooser-title">Choose your character</p>
+            <p class="chooser-label" id="choose-hair-label">Hair</p>
+            <div class="swatches" id="choose-hair" role="radiogroup" aria-labelledby="choose-hair-label"></div>
+            <p class="chooser-label" id="choose-mouth-label">Mouth</p>
+            <div class="swatches" id="choose-mouth" role="radiogroup" aria-labelledby="choose-mouth-label"></div>
+            <p class="chooser-label" id="choose-extra-label">Extras</p>
+            <div class="swatches" id="choose-extra" role="radiogroup" aria-labelledby="choose-extra-label"></div>
+          </div>
+        </div>
+      </header>
+
+      <div class="scrolly">
+        <figure class="fig fig--top">
+          <svg id="crowd-prologue" viewBox="0 0 520 520" preserveAspectRatio="xMinYMin meet" role="img" aria-label="One hundred drawn faces representing students, one highlighted as you"></svg>
+          <figcaption id="caption-prologue" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p>One morning a stranger comes into your classroom, sets a booklet on your desk, and says it won't count toward your grade.</p>
+            <p>This face is you.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p>You are one of a sample. Across the country, a few thousand students per state sit the same test that week, chosen so that together they stand in for every 4th grader.</p>
+            <p>Here are 100 of them. You'll see these faces again in every chapter.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p>Two things get written that day. A <strong>report card for the nation</strong>, which ends up in the news. And a <strong>file about you</strong>, which almost nobody ever sees.</p>
+            <p>Every line of both was decided by someone. Let's open them up, one part at a time.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 1 · The subjects
+         ============================================================ -->
+    <section class="act" id="act-subjects" aria-labelledby="act-subjects-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 1 · The subjects</p>
+        <h2 id="act-subjects-title">What did the nation decide to test?</h2>
+      </header>
+      <div class="act-intro">
+        <p>Before you see the answer, choose. Which five subjects should every 4th grader in the country be tested on?</p>
+        <fieldset class="choice">
+          <legend class="visually-hidden">Choose five subjects</legend>
+          <div class="chips" id="subject-chips"></div>
+        </fieldset>
+        <div class="commit">
+          <button type="button" class="primary" id="subjects-lock" disabled>Lock in my 5</button>
+          <p class="commit-status" id="subjects-status" role="status">Pick 5 to continue.</p>
+        </div>
+      </div>
+
+      <div class="scrolly" id="subjects-scrolly">
+        <div class="gate-note">
+          <p>Lock in your five picks above to see what was actually tested.</p>
+          <p class="note">Or keep scrolling to see it without choosing.</p>
+        </div>
+        <figure class="fig">
+          <fieldset class="grade-toggle">
+            <legend class="kicker">Grade</legend>
+            <input type="radio" name="subjects-grade" id="grade-4" value="4" class="visually-hidden" checked><label for="grade-4">4th</label>
+            <input type="radio" name="subjects-grade" id="grade-8" value="8" class="visually-hidden"><label for="grade-8">8th</label>
+            <input type="radio" name="subjects-grade" id="grade-12" value="12" class="visually-hidden"><label for="grade-12">12th</label>
+          </fieldset>
+          <svg id="chart-subjects" viewBox="0 0 640 380" role="img" aria-label="Which subjects were tested in which years, 1990 to 2024"></svg>
+          <figcaption id="caption-subjects" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p>Each row is a subject. Each column is a year from 1990 to 2024. A filled square means 4th graders were tested in that subject that year.</p>
+            <p>Most of the grid is empty.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p><strong>Reading and math</strong> carry almost the whole record: 16 and 15 tests for 4th graders since the early 1990s. All the other subjects combined add up to 15.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p><strong>Writing</strong> was tested in 4th grade twice, in 1998 and 2002. In 8th and 12th grade, once, in 2011. Then not again.</p>
+          </div></li>
+          <li class="step" data-step="3"><div class="card">
+            <p>Look at the years after 2012. If you are in 4th grade today, only <strong>reading, math and science</strong> remain. Civics, geography and U.S. history are now tested only in 8th grade.</p>
+          </div></li>
+          <li class="step" data-step="4"><div class="card">
+            <p>Here are your five picks, marked in blue next to how many times each was actually tested for 4th graders.</p>
+            <p id="subjects-compare" class="note">Lock in your picks above to see them here.</p>
+          </div></li>
+          <li class="step" data-step="5"><div class="card">
+            <p>Switch to 8th grade and the grid fills in a little: music in 2008 and 2016, technology and engineering in 2014 and 2018. Economics has only ever been tested in 12th grade.</p>
+            <p class="note">What gets tested gets attention. Someone chose what the country would pay attention to.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 2 · Where you live
+         ============================================================ -->
+    <section class="act" id="act-place" aria-labelledby="act-place-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 2 · Where you live</p>
+        <h2 id="act-place-title">Which "you" gets counted?</h2>
+      </header>
+      <div class="act-intro">
+        <p>Your test is reported for more than one place at once. Pick a state to see where your answers go.</p>
+        <p class="field-row"><label class="kicker" for="place-state">Your state</label> <select id="place-state"></select></p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="fig">
+          <div class="places">
+            <div class="place" data-place="nation">
+              <p class="place-name">The nation</p>
+              <p class="place-note">Also reported as: public schools only, private schools only, large cities combined</p>
+              <div class="place place--nested" data-place="state">
+                <p class="place-name" id="place-state-name">Your state</p>
+                <p class="place-note">The same methodology is applied to all 50 states and Washington, D.C.</p>
+                <div class="place place--district" data-place="district">
+                  <p class="place-name" id="place-district-name">Your city district</p>
+                  <p class="place-note" id="place-district-note"></p>
+                </div>
+                <div class="place" data-place="rest">
+                  <p class="place-name" id="place-rest-name">Your state, without the city</p>
+                  <p class="place-note">A separate result, reported alongside the district</p>
+                </div>
+              </div>
+            </div>
+            <div class="place" data-place="other">
+              <p class="place-name">Places with their own code</p>
+              <p class="place-note">Puerto Rico · Guam · American Samoa · U.S. Virgin Islands · Military base schools (DoDEA). Having a code does not always mean having results.</p>
+            </div>
+            <div class="place" data-place="regions">
+              <p class="place-name">Regions are a label, not a place</p>
+              <div class="regions">
+                <div><p class="kicker">Older NAEP regions</p><ul><li>Northeast</li><li>Southeast</li><li>Central</li><li>West</li></ul></div>
+                <div><p class="kicker">Census regions (2003 on)</p><ul><li>Northeast</li><li>Midwest</li><li>South</li><li>West</li></ul></div>
+              </div>
+            </div>
+          </div>
+          <figcaption id="caption-place" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card"><p>Every result is reported for the nation as a whole.</p></div></li>
+          <li class="step" data-step="1"><div class="card"><p>Most are also reported for your state. This is the number you'll see in a headline like "how is my state doing?"</p></div></li>
+          <li class="step" data-step="2"><div class="card"><p id="place-district-step">Some big-city districts are measured on their own: 28 of them.</p></div></li>
+          <li class="step" data-step="3"><div class="card"><p>Puerto Rico, three territories and military base schools have their own codes too. Whether a given test has results for each of them varies.</p></div></li>
+          <li class="step" data-step="4"><div class="card">
+            <p>"The Midwest" is not a place on this test. It is a label attached to you. And the label has two definitions: an older NAEP version with a "Central" and a "Southeast," and the Census version used since 2003.</p>
+            <p class="note">The line around "your state" decides who is inside the number.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 3 · Who was in the room
+         ============================================================ -->
+    <section class="act" id="act-room" aria-labelledby="act-room-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 3 · Who was in the room</p>
+        <h2 id="act-room-title">Who was left out of the test?</h2>
+      </header>
+      <div class="act-intro">
+        <p><label for="exclusion-guess">Guess first. In 1992, out of every 100 fourth graders chosen for the math test, how many were left out?</label></p>
+        <p class="slider-row">
+          <input type="range" id="exclusion-guess" min="0" max="30" value="10">
+          <output id="exclusion-guess-value" for="exclusion-guess" class="big">10</output>
+        </p>
+        <div class="commit">
+          <button type="button" class="primary" id="exclusion-lock">Lock in my guess</button>
+          <p class="commit-status" id="exclusion-status" role="status"></p>
+        </div>
+      </div>
+
+      <div class="scrolly" id="room-scrolly">
+        <div class="gate-note">
+          <p>Lock in your guess above to see the answer.</p>
+          <p class="note">Or keep scrolling to see it without guessing.</p>
+        </div>
+        <figure class="fig">
+          <svg id="crowd-room" viewBox="0 0 520 560" preserveAspectRatio="xMinYMin meet" role="img" aria-label="100 students, showing who was identified and who was left out"></svg>
+          <figcaption id="caption-room" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p class="kicker">1992 · 4th grade math</p>
+            <p>About <strong class="ink-school">9 of every 100</strong> sampled students were identified by their schools as having a disability or learning English. <strong>6</strong> of those 9 were left out of the test. There were no accommodations yet: no extra time, no separate room.</p>
+            <p id="exclusion-compare" class="note"></p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p class="kicker">1996 · accommodations begin</p>
+            <p>In 1996, NAEP started allowing accommodations and ran two samples side by side to compare. In the sample that allowed them, <strong class="ink-school">15 of 100</strong> were identified and <strong>4</strong> left out.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p class="kicker">2003</p>
+            <p>By 2003 the split samples were gone. <strong class="ink-school">21 of 100</strong> identified, <strong>4</strong> left out. More students are identified, and a larger share of them are tested.</p>
+          </div></li>
+          <li class="step" data-step="3"><div class="card">
+            <p class="kicker">2022</p>
+            <p><strong class="ink-school">27 of 100</strong> identified, <strong>2</strong> left out.</p>
+            <p>A new kind of absence also appears in 2022: students learning full-time remotely, who could not be tested at all. The pandemic shows up in who's missing.</p>
+          </div></li>
+          <li class="step" data-step="4"><div class="card">
+            <p class="kicker">The goal, and a city that missed it</p>
+            <p>The Governing Board aims to include 95 of every 100 students, and 85 of every 100 students with disabilities or learning English.</p>
+            <p>In Detroit in 2022, <strong>69 of every 100</strong> 4th graders with a disability were included in the math test. These 100 faces are now Detroit students with a disability.</p>
+            <p class="note">A trend line from 1992 to today is not following the same group of children.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 4 · How you're described
+         ============================================================ -->
+    <section class="act" id="act-file" aria-labelledby="act-file-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 4 · How you're described</p>
+        <h2 id="act-file-title">Your file fills up</h2>
+      </header>
+      <div class="act-intro">
+        <p>NAEP has 84 ways to describe a student when it reports results. Here are the ones that follow you, and who filled each one in.</p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="fig">
+          <div class="file">
+            <p class="file-head"><span class="file-title">Student file · Grade 4</span> <span id="file-count">0 fields</span></p>
+            <ul class="file-fields" id="file-fields" aria-live="polite"></ul>
+            <ul class="file-tally" aria-label="Who wrote the fields">
+              <li class="writer-you"><span id="tally-you">0</span> you</li>
+              <li class="writer-school"><span id="tally-school">0</span> school</li>
+              <li class="writer-program"><span id="tally-program">0</span> program</li>
+              <li class="writer-blank"><span id="tally-blank">0</span> blank</li>
+            </ul>
+          </div>
+          <figcaption id="caption-file" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p class="kicker">Your sex</p>
+            <p>For most of NAEP's history this field was called "Gender." By 2024 it is called "Sex," described as taken from school records. The two options are the same: Male or Female.</p>
+            <p class="note">Your school answered this one.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p class="kicker">Your race</p>
+            <p>Place yourself in the boxes each era offered. This stays on your screen and is never saved.</p>
+            <div class="eras" id="race-eras"></div>
+            <p class="note" id="race-note" aria-live="polite">Before 2002, students described themselves. Since then, schools report it, sometimes filled in from what students said. NAEP still asks you, keeps your answer, and does not use it in its reports.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p class="kicker">Your family's money</p>
+            <p>Nobody asks your family's income. Instead, NAEP has long used whether you qualified for free or reduced-price school lunch, in at least five versions over the years, with options like "school refused information."</p>
+            <p>From 2014, many high-poverty schools began serving free meals to every student without families filling in individual applications. A lunch status then says less about any one family.</p>
+            <p>NAEP now also reports "economically disadvantaged" status, and in 2024 added a new index of its own.</p>
+            <p class="note">Family income is hard to see from inside a school, so the measure keeps being rebuilt.</p>
+          </div></li>
+          <li class="step" data-step="3"><div class="card">
+            <p class="kicker">Your family</p>
+            <p>Your parents' education comes from you: what a nine-year-old says their parents finished. "Unknown" is one of the answers.</p>
+            <p>Your age is compared with the usual age for your grade, which is 9 in 4th grade.</p>
+            <p class="note">The one field about your family is the one you filled in, at nine.</p>
+          </div></li>
+          <li class="step" data-step="4"><div class="card">
+            <p class="kicker">How you learn</p>
+            <p>Disability status has two versions. One counts students with a 504 plan and one does not. Same child, different count.</p>
+            <p>Language has three options: English learner, formerly an English learner, not an English learner.</p>
+            <p>NAEP's own label on these groups says results from this sample cannot be generalized to all such students.</p>
+          </div></li>
+          <li class="step" data-step="5"><div class="card">
+            <p class="kicker">Your school</p>
+            <p><strong>Type:</strong> public, Catholic, Lutheran, Conservative Christian, other private, Bureau of Indian Education, Department of Defense. Over the years, schools were sorted into 2, 5, 7 or 9 types.</p>
+            <p><strong>Where it is:</strong> city, suburb, town or rural. The definition changed at least four times since 1992.</p>
+            <p><strong>Who else goes there:</strong> the share of students of each race, and how many qualify for lunch, in ranges like "26 to 50 percent."</p>
+            <p class="note">You are also described by the children around you.</p>
+          </div></li>
+          <li class="step" data-step="6"><div class="card">
+            <p class="kicker">Your year</p>
+            <p>In 2022 a question appears that had never been asked: was the student displaced by a natural disaster? No results come back for it.</p>
+            <p>The same year brings a set of pandemic-era questions for students.</p>
+            <p class="note">The world leaks into the file.</p>
+          </div></li>
+          <li class="step" data-step="7"><div class="card">
+            <p class="kicker">Your finished file</p>
+            <p id="file-summary">Most fields are in your school's and the program's colors. A few are yours, and you answered them at nine.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 5 · The grades
+         ============================================================ -->
+    <section class="act" id="act-grades" aria-labelledby="act-grades-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 5 · The grades</p>
+        <h2 id="act-grades-title">What does a score actually say?</h2>
+      </header>
+      <div class="act-intro">
+        <p>These are real results: 4th grade math, 2024, every student in the national sample. Scores run on a 0 to 500 scale.</p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="fig">
+          <svg id="chart-grades" viewBox="0 0 640 420" role="img" aria-label="Distribution of 2024 4th grade math scores"></svg>
+          <figcaption id="caption-grades" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps" id="grades-steps">
+          <li class="step" data-step="0"><div class="card">
+            <p class="kicker">The average</p>
+            <p class="big">237</p>
+            <p>This is the number most people hear: the national average for 4th grade math in 2024.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p class="kicker">The spread</p>
+            <p>Here are the same students as 100 dots, placed by score. The lowest tenth scored under 191. The highest tenth scored over 280.</p>
+            <p>The average sits in the middle of a crowd that spans almost 90 points.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p class="kicker">Your turn</p>
+            <p><label for="proficient-line">Where should "proficient" start? Drag the line.</label></p>
+            <input type="range" id="proficient-line" min="191" max="282" value="230">
+            <p class="big big--headline" id="proficient-headline" aria-live="polite">—</p>
+            <div class="commit">
+              <button type="button" class="primary" id="proficient-lock">Lock in my line</button>
+              <p class="commit-status" id="proficient-status" role="status"></p>
+            </div>
+            <p class="note">The line moves between 191 and 282, the range where we have exact data points. Lock in your line to see the real one, or keep scrolling.</p>
+          </div></li>
+          <li class="step" data-step="3" data-after-gate><div class="card">
+            <p class="kicker">Where the line actually is</p>
+            <p>The National Assessment Governing Board sets these lines. For 4th grade math, <strong>Proficient</strong> starts at 249. That puts <strong>39% of 4th graders</strong> at or above it.</p>
+            <p>The other lines: <strong>Basic</strong> at 214 (76% at or above) and <strong>Advanced</strong> at 282 (9%).</p>
+            <p id="proficient-compare" class="note"></p>
+          </div></li>
+          <li class="step" data-step="4" data-after-gate><div class="card">
+            <p>NCES says plainly that NAEP Proficient does not mean "at grade level." It is a demanding bar the Board chose.</p>
+            <p class="note">A grade is a decision. The headline depends on where someone drew a line.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 6 · Comparing groups
+         ============================================================ -->
+    <section class="act" id="act-groups" aria-labelledby="act-groups-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 6 · Comparing groups</p>
+        <h2 id="act-groups-title">What happens when your file is used?</h2>
+      </header>
+      <div class="act-intro">
+        <p>Your file exists so that students like you can be compared with students unlike you. Here is one real comparison, 4th grade math in 2024, by economic status as recorded by schools.</p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="fig">
+          <svg id="chart-groups" viewBox="0 0 640 400" role="img" aria-label="Score ranges for economically disadvantaged and not disadvantaged students"></svg>
+          <figcaption id="caption-groups" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p class="kicker">The usual way</p>
+            <p>Two numbers. The typical student recorded as economically disadvantaged scored 228. The typical student who was not scored 254.</p>
+            <p>Shown like this, it looks like two separate groups.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p class="kicker">The fuller way</p>
+            <p>Now the middle half of each group, with the lighter lines reaching to the 10th and 90th percentiles. The ranges overlap from <strong>232 to 249</strong>.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p>A quarter of economically disadvantaged students scored above 249, the Proficient line. A quarter of students who were not disadvantaged scored below 232.</p>
+            <p>A gap is a difference in the middle, not a wall between children.</p>
+            <p class="note">A third group exists too: students whose status was "information not available." Their range sits between the two.</p>
+          </div></li>
+          <li class="step" data-step="3"><div class="card">
+            <p class="kicker">Comparisons NAEP warns against</p>
+            <p>Try one.</p>
+            <div class="chips">
+              <button type="button" data-warning="0" aria-pressed="false">Asian students, 2005 vs 2024</button>
+              <button type="button" data-warning="1" aria-pressed="false">4th grade math, 1992 vs 2024</button>
+              <button type="button" data-warning="2" aria-pressed="false">Title I students, 1998 vs 2002</button>
+            </div>
+            <p id="warning-explanation" class="note" aria-live="polite">Pick a comparison.</p>
+          </div></li>
+          <li class="step" data-step="4"><div class="card">
+            <p>NAEP also records the setting around each student: how many classmates are disadvantaged, the school's location, its size. Any gap shown without that setting tells only half the story.</p>
+            <p class="note">A gap describes the conditions around children as much as the children.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 7 · How sure are we?
+         ============================================================ -->
+    <section class="act" id="act-uncertainty" aria-labelledby="act-uncertainty-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 7 · How sure are we?</p>
+        <h2 id="act-uncertainty-title">Every number is a guess with a range</h2>
+      </header>
+      <div class="act-intro">
+        <p>NAEP tests a sample, not everyone. So every score is an estimate, and NAEP publishes how far off it could be. These are real 2024 averages for 4th grade math.</p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="fig">
+          <svg id="chart-uncertainty" viewBox="0 0 640 640" role="img" aria-label="Average 4th grade math score for each state with its range of uncertainty"></svg>
+          <figcaption id="caption-uncertainty" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p class="kicker">The nation</p>
+            <p>The national average is <strong>237.5</strong>. Because the national sample is very large, NAEP is confident the true value sits within about half a point either way.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p class="kicker">The states</p>
+            <p>Each state tested a few thousand students, so each state's range is wider: from one and a half to almost four points either way. Every line here is one state's range.</p>
+            <p>Many of the ranges overlap. Of all the pairs of states, NAEP says <strong id="indistinguishable-pairs">about half</strong> are not measurably different.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p class="kicker">Your turn</p>
+            <p>Pick two states. Are their scores really different, or can NAEP not tell?</p>
+            <p class="field-row">
+              <label class="visually-hidden" for="compare-state-a">First state</label><select id="compare-state-a"></select>
+              <label class="visually-hidden" for="compare-state-b">Second state</label><select id="compare-state-b"></select>
+            </p>
+            <p class="field-row">
+              <button type="button" id="call-different">They're different</button>
+              <button type="button" id="call-same">Can't tell them apart</button>
+            </p>
+            <p id="compare-result" class="note" aria-live="polite">Make a call.</p>
+          </div></li>
+          <li class="step" data-step="3"><div class="card">
+            <p class="kicker">Size isn't the whole story</p>
+            <p><strong>New Jersey and New York</strong> are 6 points apart, and NAEP can't tell them apart. New Jersey's range is wide.</p>
+            <p><strong>Vermont and West Virginia</strong> are only 3.3 points apart, and NAEP says they differ. Both ranges are narrow.</p>
+            <p class="note">Whether a gap counts depends on how sure we are about each number, not only on its size.</p>
+          </div></li>
+          <li class="step" data-step="4"><div class="card">
+            <p class="kicker">Smaller groups, wider ranges</p>
+            <p>The same thing happens inside a group. Nationally, the range for students recorded as economically disadvantaged is under a point either way. For students whose status was "information not available," a much smaller group, it is about three points.</p>
+            <p class="note">Keep shrinking the group and the range keeps growing. At some point NAEP stops printing the number at all.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Act 8 · Too few to count
+         ============================================================ -->
+    <section class="act" id="act-too-few" aria-labelledby="act-too-few-title">
+      <header class="act-title">
+        <p class="eyebrow">Act 8 · Too few to count</p>
+        <h2 id="act-too-few-title">Some children take the test and don't show up</h2>
+      </header>
+      <div class="act-intro">
+        <p>The rule: if fewer than 62 students from a group took the test, or they came from too few sampling areas, the group's result is not published.</p>
+        <p class="field-row"><label class="kicker" for="too-few-state">Find your state</label> <select id="too-few-state"></select></p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="fig fig--tall">
+          <svg id="chart-too-few" viewBox="0 0 640 830" role="img" aria-label="Which race groups had results published in each state, 2024 4th grade math"></svg>
+          <figcaption id="caption-too-few" class="figcap" aria-live="polite"></figcaption>
+        </figure>
+        <ol class="steps">
+          <li class="step" data-step="0"><div class="card">
+            <p>Each row is a state in 2024 4th grade math. Each column is one of the race categories schools report. A filled square means a result was published. An open square means "reporting standards not met."</p>
+            <p class="note">No scores are shown here on purpose. This chart is only about who appears.</p>
+          </div></li>
+          <li class="step" data-step="1"><div class="card">
+            <p><strong>Native Hawaiian and Pacific Islander</strong> students have a published result in 2 of 51 places: Alaska and Hawaii.</p>
+          </div></li>
+          <li class="step" data-step="2"><div class="card">
+            <p><strong>American Indian and Alaska Native</strong> students have a published result in 14 of 51.</p>
+          </div></li>
+          <li class="step" data-step="3"><div class="card">
+            <p id="too-few-yours">Your state is highlighted.</p>
+            <p class="note">Those children are counted in the state's total. They just never get a line of their own.</p>
+          </div></li>
+        </ol>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Epilogue · Who wrote this?
+         ============================================================ -->
+    <section class="act" id="epilogue" aria-labelledby="epilogue-title">
+      <header class="act-title">
+        <p class="eyebrow">Epilogue</p>
+        <h2 id="epilogue-title">Who wrote this?</h2>
+      </header>
+      <div class="act-intro">
+        <p>You've seen the decisions inside one of the most careful measurements of children the country makes.</p>
+        <p><strong>Here is how your answers compare with the real numbers.</strong></p>
+      </div>
+
+      <div class="panels">
+        <article class="panel" aria-labelledby="panel-subjects">
+          <h3 id="panel-subjects">Which subjects should 4th graders be tested on?</h3>
+          <dl class="versus">
+            <div class="versus-row versus-row--you"><dt>You</dt><dd id="yours-subjects"></dd></div>
+            <div class="versus-row versus-row--real"><dt>The real answer</dt><dd id="real-subjects"></dd></div>
+          </dl>
+        </article>
+        <article class="panel" aria-labelledby="panel-exclusion">
+          <h3 id="panel-exclusion">How many 4th graders were left out in 1992?</h3>
+          <dl class="versus">
+            <div class="versus-row versus-row--you"><dt>You</dt><dd id="yours-exclusion"></dd></div>
+            <div class="versus-row versus-row--real"><dt>The real answer</dt><dd id="real-exclusion"></dd></div>
+          </dl>
+        </article>
+        <article class="panel" aria-labelledby="panel-proficient">
+          <h3 id="panel-proficient">Where should "proficient" start?</h3>
+          <dl class="versus">
+            <div class="versus-row versus-row--you"><dt>You</dt><dd id="yours-proficient"></dd></div>
+            <div class="versus-row versus-row--real"><dt>The real answer</dt><dd id="real-proficient"></dd></div>
+          </dl>
+        </article>
+        <article class="panel" aria-labelledby="panel-states">
+          <h3 id="panel-states">Can you tell two states apart?</h3>
+          <dl class="versus">
+            <div class="versus-row versus-row--you"><dt>You</dt><dd id="yours-states"></dd></div>
+            <div class="versus-row versus-row--real"><dt>The real answer</dt><dd id="real-states"></dd></div>
+          </dl>
+        </article>
+      </div>
+      <div class="snap-end" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============================================================
+         Methodology
+         ============================================================ -->
+    <section class="methodology" id="methodology" aria-labelledby="methodology-title">
+      <h2 id="methodology-title">Methodology</h2>
+      <ul>
+        <li>Scores, achievement levels and the "reporting standards not met" flags come from the NAEP Data Service (main NAEP, 2024 grade 4 mathematics, accommodations-permitted sample), retrieved October 24, 2026. No score on this page is simulated.</li>
+        <li>In Act 5, NAEP publishes eight reference points for these scores, not every student's score: 10% of students scored below 191, 25% below 215, 50% below 240, 75% below 262 and 90% below 280; 24% scored below 214 (Basic), 61% below 249 (Proficient) and 91% below 282 (Advanced). Each dot stands for 1% of students and is placed between the nearest two reference points, so positions in between are close but not exact. The lowest 10% and highest 9% are shown as labeled piles because there is no reference point beyond them. The percentage for your line is worked out the same way.</li>
+        <li>
+          <strong>Which NAEP variables each chart uses</strong> (codes as the NAEP Data Service names them; all scores are 2024 grade 4 mathematics on the composite scale):
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Where</th><th scope="col">What the page calls it</th><th scope="col">NAEP variable</th><th scope="col">NAEP's own description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Act 5</td><td>All 4th graders</td><td>TOTAL</td><td>All students</td></tr>
+                <tr><td>Acts 6, 7</td><td>Economically disadvantaged / not / information not available</td><td>ECONDIS</td><td>Student status as economically disadvantaged based on school records</td></tr>
+                <tr><td>Act 7</td><td>State averages and ranges</td><td>TOTAL, by state</td><td>Average score with standard error, and NAEP's significance call for each pair</td></tr>
+                <tr><td>Act 8</td><td>Race groups by state</td><td>SRACE10</td><td>Race/ethnicity using 2011 guidelines, school-reported</td></tr>
+                <tr><td>Act 4</td><td>Sex</td><td>GENDER</td><td>Sex of student as taken from school records</td></tr>
+                <tr><td>Act 4</td><td>Race, as reported / your own answer</td><td>SDRACE, SRACE10 / DRACE10</td><td>School-reported race/ethnicity / student-reported, not used in NAEP reporting</td></tr>
+                <tr><td>Act 4</td><td>School lunch eligibility</td><td>SLUNCH3</td><td>National School Lunch Program eligibility, 3 categories</td></tr>
+                <tr><td>Act 4</td><td>Socioeconomic index</td><td>SESCAT</td><td>NAEP SES index (3 components), categorized</td></tr>
+                <tr><td>Act 4</td><td>Parents' education</td><td>PARED</td><td>Highest level achieved by either parent, from student responses</td></tr>
+                <tr><td>Act 4</td><td>Age for grade</td><td>MODAGE</td><td>Below, at, or above age of most students in grade</td></tr>
+                <tr><td>Act 4</td><td>Disability status</td><td>IEP / IEP2009</td><td>Disability status, including / excluding students with a 504 plan</td></tr>
+                <tr><td>Act 4</td><td>English learner status</td><td>ELL3</td><td>English learner, not, or formerly</td></tr>
+                <tr><td>Act 4</td><td>Tested with accommodations</td><td>ACCOM2</td><td>Accommodated / not accommodated</td></tr>
+                <tr><td>Act 4</td><td>School type, charter</td><td>SCHTYPE, CHRTRPT</td><td>Type of school; school identified as charter</td></tr>
+                <tr><td>Act 4</td><td>School location</td><td>UTOL4</td><td>City, suburb, town or rural, based on Census data</td></tr>
+                <tr><td>Act 4</td><td>Classmates by race</td><td>PCTBLKC, PCTHSPC, PCTASNC, PCTWHTC and others</td><td>Percentage of students of each race in the school, in ranges</td></tr>
+                <tr><td>Act 4</td><td>Enrollment, teachers</td><td>SENROL4, NTCHFT</td><td>School enrollment; number of full-time teachers</td></tr>
+              </tbody>
+            </table>
+          </div>
+          Act 3's exclusion counts are not a variable; they come from published report tables (below).
+        </li>
+        <li>Act 1 and Act 4: assessed years, grades and the 84 reporting variables with their official labels were retrieved live through the NAEP Data Service API on October 22, 2026.</li>
+        <li>State averages, their standard errors and the "different / not different" calls in Act 7 are NAEP's own, from the same 2024 data. Ranges are drawn as two standard errors either side, roughly a 95% range.</li>
+        <li>Exclusion counts in Act 3 come from the <a href="https://www.nationsreportcard.gov/mathematics/supportive_files/2022_technical_appendix_math.pdf">2022 Mathematics Report Card technical appendix</a>. Inclusion policy history from <a href="https://nces.ed.gov/nationsreportcard/about/history_inclusion.aspx">NCES</a>.</li>
+        <li>The 62-student and sampling-area rules come from <a href="https://nces.ed.gov/nationsreportcard/tdw/analysis/summary_rules_minimum.aspx">NCES technical documentation</a>.</li>
+        <li>School meal timing comes from <a href="https://www.usda.gov/sites/default/files/guidance-documents/fns.sp35-2015-CEPRevisedTitleIGuidance.pdf">USDA guidance on the Community Eligibility Provision</a>.</li>
+        <li>Achievement level definitions: <a href="https://nces.ed.gov/nationsreportcard/about/achieve.aspx">NCES</a>.</li>
+        <li><strong>Your answers</strong> stay in your browser. Nothing you choose on this page is sent anywhere.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Prototype. Built on NAEP public data. Not an official NCES or Governing Board product.</p>
+  </footer>
+</div>
+</body>
+</html>
