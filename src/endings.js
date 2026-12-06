@@ -7,14 +7,17 @@ const endHooks=[c=>{ HOME=c; homeHooks.forEach(f=>f(c)); }];
 /* ------------ SANDBOX ------------ */
 (function sandbox(){
 const SJ=SBX.J, SD=SBX.D, SN=SJ.length;
-const SUBJ_NAME={mathematics:"Math",reading:"Reading",science:"Science"};
+const SUBJ_NAME={mathematics:"Math",reading:"Reading",science:"Science",writing:"Writing"};
 const sname=c=>c==="NT"?"Nation":c==="DC"?"D.C.":(STATES.find(s=>s[0]===c)||[c,c])[1];
 const subjSel=$("#sbx-subj"), gradeSel=$("#sbx-grade"), yearSel=$("#sbx-year"), homeSel=$("#sbx-home"), sortSel=$("#sbx-sort");
 // selections NAEP reports for states that aren't embedded here; offered only when live data is on
-const EXTRA={"reading|8":[1998,2002,2003,2005,2007,2009,2011,2013,2015,2017,2019,2022,2024]};
+// combinations NAEP has state results for that aren't embedded in the page; offered only when live data is on
+const EXTRA={"reading|8":[1998,2002,2003,2005,2007,2009,2011,2013,2015,2017,2019,2022,2024],
+  "mathematics|4":[1996],"mathematics|8":[1996],"science|4":[2000,2005],"science|8":[1996,2000,2005],
+  "writing|4":[2002],"writing|8":[1998,2002,2007]};
 const LIVE_ON=!!(window.RC&&window.RC.live);
 const keys=Object.keys(SD).concat(LIVE_ON?Object.keys(EXTRA).filter(k=>!SD[k]):[]);
-const yearsOf=k=>SD[k]?Object.keys(SD[k]).map(Number):(EXTRA[k]||[]);
+const yearsOf=k=>[...new Set([...(SD[k]?Object.keys(SD[k]).map(Number):[]),...(LIVE_ON&&EXTRA[k]||[])])];
 [...new Set(keys.map(k=>k.split("|")[0]))].forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=SUBJ_NAME[s]||s; subjSel.appendChild(o); });
 STATES.forEach(([c,n])=>{ const o=document.createElement("option"); o.value=c; o.textContent=n; homeSel.appendChild(o); });
 subjSel.value="mathematics";
@@ -99,7 +102,8 @@ function draw(){
     :window.RC&&window.RC.live?"NAEP didn't return state-by-state comparisons for this selection, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart."
     :"This copy of the page doesn't include NAEP's state-by-state comparisons for this year, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart.");
   if(Y.s==="R2") notes.push("In this year, students who needed accommodations, like extra time, weren't tested (Chapter 2), so results aren't directly comparable with later years.");
-  if(subjSel.value==="science") notes.push("Science is on its own scale, 0 to 300.");
+  if(subjSel.value==="science") notes.push(+yr<2009?"Science is on its own scale, 0 to 300. Before 2009 NAEP used an earlier science framework, so these results can't be compared with 2009 and later.":"Science is on its own scale, 0 to 300.");
+  if(subjSel.value==="writing") notes.push("Writing is on its own scale, 0 to 300.");
   notes.push(`${rows.length} of 51 states and D.C. have a result. The width of each pile is that state's margin of error: the range where its true average most likely falls.`);
   $("#sbx-note").textContent=notes.join(" ");
   if(hover) read(hover,true); else $("#sbx-read").textContent="Point at a pile, or tap it, to read it.";
