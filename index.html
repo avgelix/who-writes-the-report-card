@@ -2169,7 +2169,7 @@ async function send(text){
   const meta={kind:"text",method,seconds:Math.round(secs),state:st,at:Date.now()};
   try{ if(backend) await backend.upload(text,meta); }catch(e){ status.textContent="That didn't send. Please try again in a moment."; return; }
   ans.voice={sent:true,kind:"text",method,seconds:meta.seconds,state:st}; save();
-  status.textContent=backend?"Sent. Thank you for your minute.":`Thank you. In this version your message stays on your device; only ${stName(st)} is added to the count.`;
+  status.textContent=backend?"Sent. Thank you for your minute.":(st?`Thank you. In this version your message stays on your device; only ${stName(st)} is added to the count.`:"Thank you. In this version your message stays on your device.");
   $("#vc-type").hidden=true; $("#vc-stage").hidden=true; $(".vc-switch").hidden=true; renderWall();
 }
 const stName=c=>(STATES.find(s=>s[0]===c)||[c,c])[1];
