@@ -1982,7 +1982,7 @@ function qInfo(code){
   const box=$("#sbx-qinfo"); box.innerHTML="";
   const raw=((SBV.C.find(x=>x[0]===code)||[code,""])[1]||"").trim(), v=SBV.V[code];
   const m=raw.match(/\((student|school|teacher)-reported\)\s*$/i);
-  const who=v?BY[v.by]:m?({student:"the student",school:"the school",teacher:"the teacher"})[m[1].toLowerCase()]:"NAEP, from school records";
+  const who=m?({student:"the student",school:"the school",teacher:"the teacher"})[m[1].toLowerCase()]:v?BY[v.by]:"NAEP, from school records";
   const text=raw.replace(/\s*\((student|school|teacher)-reported\)\s*$/i,"").replace(/\s*\(results from this sample cannot be generalized[^)]*\)/i,"");
   const isQ=/\?/.test(text);
   const row=(k,val)=>{ const d=document.createElement("div"); d.className="qi-row"; const a=document.createElement("span"); a.className="k"; a.textContent=k; const b=document.createElement("div"); b.className="qi-v";
