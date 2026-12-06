@@ -1848,14 +1848,18 @@ const SJ=SBX.J, SD=SBX.D, SN=SJ.length;
 const SUBJ_NAME={mathematics:"Math",reading:"Reading",science:"Science"};
 const sname=c=>c==="NT"?"Nation":c==="DC"?"D.C.":(STATES.find(s=>s[0]===c)||[c,c])[1];
 const subjSel=$("#sbx-subj"), gradeSel=$("#sbx-grade"), yearSel=$("#sbx-year"), homeSel=$("#sbx-home"), sortSel=$("#sbx-sort");
-const keys=Object.keys(SD);
+// selections NAEP reports for states that aren't embedded here; offered only when live data is on
+const EXTRA={"reading|8":[1998,2002,2003,2005,2007,2009,2011,2013,2015,2017,2019,2022,2024]};
+const LIVE_ON=!!(window.RC&&window.RC.live);
+const keys=Object.keys(SD).concat(LIVE_ON?Object.keys(EXTRA).filter(k=>!SD[k]):[]);
+const yearsOf=k=>SD[k]?Object.keys(SD[k]).map(Number):(EXTRA[k]||[]);
 [...new Set(keys.map(k=>k.split("|")[0]))].forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=SUBJ_NAME[s]||s; subjSel.appendChild(o); });
 STATES.forEach(([c,n])=>{ const o=document.createElement("option"); o.value=c; o.textContent=n; homeSel.appendChild(o); });
 subjSel.value="mathematics";
 function fillGrades(){ const g=keys.filter(k=>k.startsWith(subjSel.value+"|")).map(k=>+k.split("|")[1]).sort((a,b)=>a-b);
   const prev=+gradeSel.value; gradeSel.innerHTML=""; g.forEach(x=>{ const o=document.createElement("option"); o.value=x; o.textContent=x===4?"Fourth":x===8?"Eighth":"Twelfth"; gradeSel.appendChild(o); });
   gradeSel.value=g.includes(prev)?prev:(g.includes(4)?4:g[0]); }
-function fillYears(){ const ys=Object.keys(SD[subjSel.value+"|"+gradeSel.value]).map(Number).sort((a,b)=>b-a);
+function fillYears(){ const ys=yearsOf(subjSel.value+"|"+gradeSel.value).sort((a,b)=>b-a);
   const prev=+yearSel.value; yearSel.innerHTML=""; ys.forEach(y=>{ const o=document.createElement("option"); o.value=y; o.textContent=y; yearSel.appendChild(o); });
   yearSel.value=ys.includes(prev)?prev:ys[0]; }
 fillGrades(); fillYears(); gradeSel.value=4; fillYears(); yearSel.value=2024; homeSel.value=HOME;
@@ -1875,12 +1879,15 @@ function call(a,b,g){ if(!g) return null; let i=SJ.indexOf(a), k=SJ.indexOf(b), 
 const fig=d3.select("#sbx-fig");
 let hover=null;
 // live NAEP data (GitHub version): rc-naep.js sets RC.live; the embedded data stays as the fallback
-const LIVE={};
+const LIVE={}; let curY=null;
 function draw(){
   const key=subjSel.value+"|"+gradeSel.value, yr=+yearSel.value, home=homeSel.value, lk=`${key}|${yr}|${home}`;
   const live=window.RC&&window.RC.live;
   if(live&&!(lk in LIVE)){ LIVE[lk]=null; live.sandbox(subjSel.value,+gradeSel.value,yr,home).then(L=>{ LIVE[lk]=L; if(lk===`${subjSel.value}|${gradeSel.value}|${yearSel.value}|${homeSel.value}`) draw(); }).catch(()=>{ delete LIVE[lk]; }); }
-  const Y=(LIVE[lk]&&Object.keys(LIVE[lk].m).length)?LIVE[lk]:SD[key][yr];
+  const Y=(LIVE[lk]&&Object.keys(LIVE[lk].m).length)?LIVE[lk]:(SD[key]&&SD[key][yr]);
+  if(!Y){ fig.selectAll("*").remove(); fig.attr("viewBox","0 0 10 1"); $("#sbx-legend").innerHTML="";
+    $("#sbx-read").textContent=""; $("#sbx-note").textContent=LIVE[lk]===null?"Getting these results from NAEP…":"NAEP didn't return results for this selection. Try another year."; return; }
+  curY=Y;
   const ph=PH(), W=ph?380:1200, labW=ph?34:130, rh=ph?14:17, top=38, padR=ph?10:30;
   let rows=Object.keys(Y.m).filter(c=>c!=="NT");
   rows.sort(sortSel.value==="az"?(a,b)=>sname(a).localeCompare(sname(b)):(a,b)=>Y.m[b][0]-Y.m[a][0]);
@@ -1936,8 +1943,8 @@ function draw(){
   if(hover) read(hover,true); else $("#sbx-read").textContent="Point at a pile, or tap it, to read it.";
 }
 function read(c,quiet){
-  hover=c; const key=subjSel.value+"|"+gradeSel.value, Y=SD[key][+yearSel.value]; if(!Y.m[c]){ hover=null; return; }
-  const [m,se]=Y.m[c], home=homeSel.value, cl=c===home?null:call(c,home,Y.g);
+  hover=c; const Y=curY; if(!Y||!Y.m[c]){ hover=null; return; }
+  const [m,se]=Y.m[c], home=homeSel.value, cl=c===home?null:(Y.calls?(Y.calls[c]||null):call(c,home,Y.g));
   const rel=c===home?"This is the state you're comparing with.":cl==="H"?`NAEP says it's measurably higher than ${sname(home)}.`:cl==="L"?`NAEP says it's measurably lower than ${sname(home)}.`:cl==="E"?`NAEP can't tell it apart from ${sname(home)}.`:"";
   $("#sbx-read").textContent=`${sname(c)}: ${m.toFixed(1)}, give or take ${(1.96*se).toFixed(1)} points. ${rel}`;
 }
