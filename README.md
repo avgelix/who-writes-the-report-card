@@ -30,9 +30,9 @@ python3 src/build.py      # writes index.html
    ```bash
    supabase login
    supabase link --project-ref <your-project-ref>
-   supabase functions deploy naep-proxy
+   supabase functions deploy naep-proxy --no-verify-jwt
    ```
-4. **Keys:** Project Settings → API. Put the Project URL and the `anon` `public` key in `config.js`. Never commit the `service_role` key.
+4. **Keys:** Project Settings → API keys. Put the Project URL and the publishable key (`sb_publishable_...`) in `config.js`. Never commit a secret key (`sb_secret_...`) or the `service_role` key.
 5. Commit and push. GitHub Pages picks it up.
 
 ## What gets logged

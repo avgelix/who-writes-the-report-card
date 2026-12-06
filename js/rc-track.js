@@ -72,7 +72,7 @@
   function post(path, body, keepalive) {
     return fetch(URL_ + "/rest/v1/" + path, {
       method: "POST", keepalive: !!keepalive,
-      headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json", "Prefer": "return=minimal,missing=default" },
+      headers: { "apikey": KEY, "Content-Type": "application/json", "Prefer": "return=minimal,missing=default" },
       body: JSON.stringify(body)
     });
   }
@@ -173,7 +173,7 @@
         .then(function (r) { if (!r.ok) throw new Error("send failed"); });
     },
     counts: function () {
-      return fetch(URL_ + "/rest/v1/rpc/voice_counts", { method: "POST", headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" }, body: "{}" })
+      return fetch(URL_ + "/rest/v1/rpc/voice_counts", { method: "POST", headers: { "apikey": KEY, "Content-Type": "application/json" }, body: "{}" })
         .then(function (r) { return r.json(); }).then(function (rows) {
         var out = {}; (rows || []).forEach(function (r) { if (r.state) out[r.state] = r.n; }); return out;
       });

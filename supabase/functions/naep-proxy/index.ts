@@ -6,7 +6,8 @@
 // GET /functions/v1/naep-proxy?mode=sigvs&subject=...&grade=..&subscale=..&variable=TOTAL&stattype=MN:MN&Year=2024&focal=MA&targets=AL,AK,...
 //   sigvs = NAEP's own significance test of one state against many others, done in small batches.
 //
-// Deploy: supabase functions deploy naep-proxy
+// Deploy: supabase functions deploy naep-proxy --no-verify-jwt
+// (publishable keys are not JWTs, so the platform JWT check is off; the function only proxies public NAEP data)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const NAEP = "https://www.nationsreportcard.gov/DataService/GetAdhocData.aspx";
@@ -19,7 +20,13 @@ const CORS = {
 const ALLOWED = ["subject", "grade", "subscale", "variable", "jurisdiction", "stattype", "Year", "ShowDetails", "cohort", "NAEPIDs", "categoryindex"];
 const SAFE = /^[A-Za-z0-9,:+_ .-]{1,600}$/;
 
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+// server-side key for the cache table: the legacy service_role key, or the first new-style secret key
+function serverKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  try { return Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"))[0] as string; } catch { return ""; }
+}
+const db = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), { auth: { persistSession: false } });
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
@@ -33,13 +40,15 @@ function repair(text: string) {
 async function naep(type: string, params: Record<string, string>) {
   const qs = new URLSearchParams({ type, ...params });
   const key = qs.toString();
-  const { data: hit } = await db.from("naep_cache").select("body, fetched_at").eq("key", key).maybeSingle();
-  if (hit && Date.now() - new Date(hit.fetched_at).getTime() < TTL_MS) return hit.body;
+  try {
+    const { data: hit } = await db.from("naep_cache").select("body, fetched_at").eq("key", key).maybeSingle();
+    if (hit && Date.now() - new Date(hit.fetched_at).getTime() < TTL_MS) return hit.body;
+  } catch (_) { /* cache is optional */ }
   const r = await fetch(`${NAEP}?${key}`, { headers: { "Accept": "application/json" } });
   if (!r.ok) throw new Error(`NAEP ${r.status}`);
   const body = JSON.parse(repair(await r.text()));
   if (body.status !== 200) throw new Error(`NAEP status ${body.status}`);
-  await db.from("naep_cache").upsert({ key, body, fetched_at: new Date().toISOString() });
+  try { await db.from("naep_cache").upsert({ key, body, fetched_at: new Date().toISOString() }); } catch (_) { /* cache is optional */ }
   return body;
 }
 

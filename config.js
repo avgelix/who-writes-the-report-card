@@ -1,8 +1,8 @@
-/* Fill these in after creating the Supabase project (Project Settings > API).
-   The anon key is meant to be public: row level security only lets it INSERT events and call voice_counts().
-   Never put the service_role key here. */
+/* Supabase project (Project Settings > API keys).
+   The publishable key is meant to be public: row level security only lets it INSERT events and call voice_counts().
+   Never put a secret (sb_secret_...) or service_role key here. */
 window.RC_CONFIG = {
-  supabaseUrl: "",        // e.g. "https://abcdefgh.supabase.co"
-  supabaseAnonKey: "",    // the "anon public" key
+  supabaseUrl: "https://tyfqolxcrwrcbveosmwc.supabase.co",
+  supabaseAnonKey: "sb_publishable_M_EUrWU319HrFOMnbiuaIg_zzIAN7Dq",  // publishable key: safe in the page
   liveNaep: true          // false = use only the data embedded in the page
 };

@@ -19,7 +19,7 @@
   function proxy(params) {
     var qs = Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     if (cache[qs]) return cache[qs];
-    var p = fetch(URL_ + "/functions/v1/naep-proxy?" + qs, { headers: { "apikey": KEY, "Authorization": "Bearer " + KEY } })
+    var p = fetch(URL_ + "/functions/v1/naep-proxy?" + qs, { headers: { "apikey": KEY } })
       .then(function (r) { if (!r.ok) throw new Error("NAEP proxy " + r.status); return r.json(); })
       .then(function (j) { if (!j || !j.result) throw new Error("NAEP: no result"); return j.result; });
     p.catch(function () { delete cache[qs]; });
