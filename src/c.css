@@ -287,7 +287,7 @@ button.link{background:none;border:0;padding:0;font-family:var(--f-mono);font-si
 .sbx-controls{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin:0 auto 18px;max-width:1180px}
 .sbx-controls label{display:grid;gap:4px}
 .sbx-controls .k{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
-.sbx-tray{width:min(1320px,calc(100vw - 150px));position:relative;left:50%;transform:translateX(-50%);
+.sbx-tray{width:min(990px,calc(100vw - 150px));position:relative;left:50%;transform:translateX(-50%);
   background:var(--sand-2);border:14px solid var(--wood);border-radius:6px;padding:14px 10px 8px;box-sizing:border-box;
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}
 .sbx-tray svg{display:block;width:100%;height:auto}
@@ -407,3 +407,6 @@ button.link{background:none;border:0;padding:0;font-family:var(--f-mono);font-si
 .method-body h4:first-child{margin-top:4px}
 .method-body p{margin:0}
 .vc-dialog #vc-dlg-no{background:#fff;color:var(--ink);border-color:var(--ink-3)}
+
+/* "Ask about something else" sits at three-quarter scale on wide screens */
+@media (min-width:821px){.sbx-query{zoom:.75}}

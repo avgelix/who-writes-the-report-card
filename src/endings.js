@@ -10,14 +10,18 @@ const SJ=SBX.J, SD=SBX.D, SN=SJ.length;
 const SUBJ_NAME={mathematics:"Math",reading:"Reading",science:"Science"};
 const sname=c=>c==="NT"?"Nation":c==="DC"?"D.C.":(STATES.find(s=>s[0]===c)||[c,c])[1];
 const subjSel=$("#sbx-subj"), gradeSel=$("#sbx-grade"), yearSel=$("#sbx-year"), homeSel=$("#sbx-home"), sortSel=$("#sbx-sort");
-const keys=Object.keys(SD);
+// selections NAEP reports for states that aren't embedded here; offered only when live data is on
+const EXTRA={"reading|8":[1998,2002,2003,2005,2007,2009,2011,2013,2015,2017,2019,2022,2024]};
+const LIVE_ON=!!(window.RC&&window.RC.live);
+const keys=Object.keys(SD).concat(LIVE_ON?Object.keys(EXTRA).filter(k=>!SD[k]):[]);
+const yearsOf=k=>SD[k]?Object.keys(SD[k]).map(Number):(EXTRA[k]||[]);
 [...new Set(keys.map(k=>k.split("|")[0]))].forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=SUBJ_NAME[s]||s; subjSel.appendChild(o); });
 STATES.forEach(([c,n])=>{ const o=document.createElement("option"); o.value=c; o.textContent=n; homeSel.appendChild(o); });
 subjSel.value="mathematics";
 function fillGrades(){ const g=keys.filter(k=>k.startsWith(subjSel.value+"|")).map(k=>+k.split("|")[1]).sort((a,b)=>a-b);
   const prev=+gradeSel.value; gradeSel.innerHTML=""; g.forEach(x=>{ const o=document.createElement("option"); o.value=x; o.textContent=x===4?"Fourth":x===8?"Eighth":"Twelfth"; gradeSel.appendChild(o); });
   gradeSel.value=g.includes(prev)?prev:(g.includes(4)?4:g[0]); }
-function fillYears(){ const ys=Object.keys(SD[subjSel.value+"|"+gradeSel.value]).map(Number).sort((a,b)=>b-a);
+function fillYears(){ const ys=yearsOf(subjSel.value+"|"+gradeSel.value).sort((a,b)=>b-a);
   const prev=+yearSel.value; yearSel.innerHTML=""; ys.forEach(y=>{ const o=document.createElement("option"); o.value=y; o.textContent=y; yearSel.appendChild(o); });
   yearSel.value=ys.includes(prev)?prev:ys[0]; }
 fillGrades(); fillYears(); gradeSel.value=4; fillYears(); yearSel.value=2024; homeSel.value=HOME;
@@ -37,12 +41,15 @@ function call(a,b,g){ if(!g) return null; let i=SJ.indexOf(a), k=SJ.indexOf(b), 
 const fig=d3.select("#sbx-fig");
 let hover=null;
 // live NAEP data (GitHub version): rc-naep.js sets RC.live; the embedded data stays as the fallback
-const LIVE={};
+const LIVE={}; let curY=null;
 function draw(){
   const key=subjSel.value+"|"+gradeSel.value, yr=+yearSel.value, home=homeSel.value, lk=`${key}|${yr}|${home}`;
   const live=window.RC&&window.RC.live;
   if(live&&!(lk in LIVE)){ LIVE[lk]=null; live.sandbox(subjSel.value,+gradeSel.value,yr,home).then(L=>{ LIVE[lk]=L; if(lk===`${subjSel.value}|${gradeSel.value}|${yearSel.value}|${homeSel.value}`) draw(); }).catch(()=>{ delete LIVE[lk]; }); }
-  const Y=(LIVE[lk]&&Object.keys(LIVE[lk].m).length)?LIVE[lk]:SD[key][yr];
+  const Y=(LIVE[lk]&&Object.keys(LIVE[lk].m).length)?LIVE[lk]:(SD[key]&&SD[key][yr]);
+  if(!Y){ fig.selectAll("*").remove(); fig.attr("viewBox","0 0 10 1"); $("#sbx-legend").innerHTML="";
+    $("#sbx-read").textContent=""; $("#sbx-note").textContent=LIVE[lk]===null?"Loading these results from NAEP…":"NAEP didn't return results for this selection. Try another year."; return; }
+  curY=Y;
   const ph=PH(), W=ph?380:1200, labW=ph?34:130, rh=ph?14:17, top=38, padR=ph?10:30;
   let rows=Object.keys(Y.m).filter(c=>c!=="NT");
   rows.sort(sortSel.value==="az"?(a,b)=>sname(a).localeCompare(sname(b)):(a,b)=>Y.m[b][0]-Y.m[a][0]);
@@ -87,7 +94,10 @@ function draw(){
     : `<span><i style="background:${you}"></i>${hn}</span><span><i style="background:${sand}"></i>Other states</span>`;
   const notes=[];
   if(!Y.m[home]) notes.push(`${hn} has no result for this subject, grade and year.`);
-  if(!g) notes.push("NAEP's state-by-state comparisons for this year aren't saved in this page yet, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart.");
+  const pending=window.RC&&window.RC.live&&LIVE[`${key}|${yr}|${home}`]===null;
+  if(!g) notes.push(pending?"Loading NAEP's state-by-state comparisons. The piles will be colored in a few seconds."
+    :window.RC&&window.RC.live?"NAEP didn't return state-by-state comparisons for this selection, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart."
+    :"This copy of the page doesn't include NAEP's state-by-state comparisons for this year, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart.");
   if(Y.s==="R2") notes.push("In this year, students who needed accommodations, like extra time, weren't tested (Chapter 2), so results aren't directly comparable with later years.");
   if(subjSel.value==="science") notes.push("Science is on its own scale, 0 to 300.");
   notes.push(`${rows.length} of 51 states and D.C. have a result. The width of each pile is that state's margin of error: the range where its true average most likely falls.`);
@@ -95,8 +105,8 @@ function draw(){
   if(hover) read(hover,true); else $("#sbx-read").textContent="Point at a pile, or tap it, to read it.";
 }
 function read(c,quiet){
-  hover=c; const key=subjSel.value+"|"+gradeSel.value, Y=SD[key][+yearSel.value]; if(!Y.m[c]){ hover=null; return; }
-  const [m,se]=Y.m[c], home=homeSel.value, cl=c===home?null:call(c,home,Y.g);
+  hover=c; const Y=curY; if(!Y||!Y.m[c]){ hover=null; return; }
+  const [m,se]=Y.m[c], home=homeSel.value, cl=c===home?null:(Y.calls?(Y.calls[c]||null):call(c,home,Y.g));
   const rel=c===home?"This is the state you're comparing with.":cl==="H"?`NAEP says it's measurably higher than ${sname(home)}.`:cl==="L"?`NAEP says it's measurably lower than ${sname(home)}.`:cl==="E"?`NAEP can't tell it apart from ${sname(home)}.`:"";
   $("#sbx-read").textContent=`${sname(c)}: ${m.toFixed(1)}, give or take ${(1.96*se).toFixed(1)} points. ${rel}`;
 }
@@ -134,7 +144,7 @@ function qInfo(code){
   const box=$("#sbx-qinfo"); box.innerHTML="";
   const raw=((SBV.C.find(x=>x[0]===code)||[code,""])[1]||"").trim(), v=SBV.V[code];
   const m=raw.match(/\((student|school|teacher)-reported\)\s*$/i);
-  const who=v?BY[v.by]:m?({student:"the student",school:"the school",teacher:"the teacher"})[m[1].toLowerCase()]:"NAEP, from school records";
+  const who=m?({student:"the student",school:"the school",teacher:"the teacher"})[m[1].toLowerCase()]:v?BY[v.by]:"NAEP, from school records";
   const text=raw.replace(/\s*\((student|school|teacher)-reported\)\s*$/i,"").replace(/\s*\(results from this sample cannot be generalized[^)]*\)/i,"");
   const isQ=/\?/.test(text);
   const row=(k,val)=>{ const d=document.createElement("div"); d.className="qi-row"; const a=document.createElement("span"); a.className="k"; a.textContent=k; const b=document.createElement("div"); b.className="qi-v";
@@ -142,13 +152,20 @@ function qInfo(code){
     d.append(a,b); box.appendChild(d); };
   if(text) row(isQ?"The question":"What it records", isQ?`“${text}”`:text.charAt(0).toUpperCase()+text.slice(1));
   row("Answered by", who.charAt(0).toUpperCase()+who.slice(1));
-  row("Answer options", v?v.c.map(c=>c[0]):"Not saved in this page.");
+  row("Answer options", v?v.c.map(c=>c[0]):showVar.loading===code?"Loading…":showVar.none[code]?"NAEP doesn't publish results for this question.":"Not saved in this page.");
 }
-showVar.tried={};
+showVar.tried={}; showVar.none={}; showVar.loading=null;
 function showVar(code,label){
   const wrap=$("#sbx-jarwrap"); wrap.hidden=false; const v=SBV.V[code]; qInfo(code);
-  if(!v&&window.RC&&RC.live&&!showVar.tried[code]){ showVar.tried[code]=1; jars.selectAll("*").remove(); $("#sbx-jarhead").textContent=label||code; $("#sbx-jarnote").textContent="Getting this from NAEP…";
-    RC.live.variable(code).then(lv=>{ if(lv&&lv.c.length){ SBV.V[code]=lv; } showVar(code,label); }).catch(()=>showVar(code,label)); return; }
+  const live=window.RC&&RC.live;
+  if(!v&&live&&!showVar.tried[code]){ showVar.tried[code]=1; showVar.loading=code; qInfo(code); jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1"); $("#sbx-jarhead").textContent=label||code; $("#sbx-jarnote").textContent="Loading this question's results from NAEP…";
+    RC.live.variable(code).then(lv=>{ if(lv&&lv.c.length) SBV.V[code]=lv; else showVar.none[code]=1; })
+      .catch(()=>{ delete showVar.tried[code]; showVar.err=code; })
+      .then(()=>{ showVar.loading=null; showVar(code,label); }); return; }
+  if(!v&&live){ jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1"); $("#sbx-jarhead").textContent=label||code;
+    if(showVar.err===code){ showVar.err=null; $("#sbx-jarnote").textContent="NAEP didn't answer just now. Pick the question again to retry."; }
+    else $("#sbx-jarnote").textContent=`NAEP asked this (variable ${code}) but doesn't publish 2024 fourth-grade math results for it.`;
+    return; }
   if(!v){ jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1");
     $("#sbx-jarhead").textContent=label||code;
     $("#sbx-jarnote").textContent=`NAEP asked this (variable ${code}), but its results aren't saved in this page yet. The saved questions are the ones under the search box.`; return; }
@@ -158,7 +175,7 @@ function showVar(code,label){
   const Ylo=180, Yhi=270, Ys=d3.scaleLinear().domain([Ylo,Yhi]).range([H-b,t]);
   const ink=css("--ink"), ink3=css("--ink-3"), sand=getComputedStyle($("#sandbox")).getPropertyValue("--sand").trim(), wood=getComputedStyle($("#sandbox")).getPropertyValue("--wood").trim();
   jars.append("g").attr("class","axis").attr("transform",`translate(36,0)`).call(d3.axisLeft(Ys).tickValues([180,200,220,240,260]).tickSize(3)).selectAll("text").attr("font-size",ph?9:11);
-  const nat=SD["mathematics|4"][2024].m.NT[0];
+  const vy=v.y||2024, nat=v.nat||((SD["mathematics|4"][vy]||SD["mathematics|4"][2024]).m.NT[0]);
   const slot=(W-50)/n, jw=Math.min(slot*.62,90);
   v.c.forEach(([lab,m,se],i)=>{
     const cx=50+slot*(i+.5), x0=cx-jw/2, yb=Ys(Ylo), ym=Ys(m);
