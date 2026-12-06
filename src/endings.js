@@ -87,7 +87,10 @@ function draw(){
     : `<span><i style="background:${you}"></i>${hn}</span><span><i style="background:${sand}"></i>Other states</span>`;
   const notes=[];
   if(!Y.m[home]) notes.push(`${hn} has no result for this subject, grade and year.`);
-  if(!g) notes.push("NAEP's state-by-state comparisons for this year aren't saved in this page yet, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart.");
+  const pending=window.RC&&window.RC.live&&LIVE[`${key}|${yr}|${home}`]===null;
+  if(!g) notes.push(pending?"Getting NAEP's state-by-state comparisons from NAEP. The piles will be colored in a few seconds."
+    :window.RC&&window.RC.live?"NAEP didn't return state-by-state comparisons for this selection, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart."
+    :"This copy of the page doesn't include NAEP's state-by-state comparisons for this year, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart.");
   if(Y.s==="R2") notes.push("In this year, students who needed accommodations, like extra time, weren't tested (Chapter 2), so results aren't directly comparable with later years.");
   if(subjSel.value==="science") notes.push("Science is on its own scale, 0 to 300.");
   notes.push(`${rows.length} of 51 states and D.C. have a result. The width of each pile is that state's margin of error: the range where its true average most likely falls.`);
