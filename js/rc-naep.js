@@ -2,7 +2,7 @@
  *
  * Sets window.RC.live, which the page uses when it is present:
  *   RC.live.sandbox(subject, grade, year, home) -> { m: {CODE: [mean, se]}, calls: {CODE: "H"|"E"|"L"} }
- *   RC.live.variable(code)                       -> { l, by, y, nat, c: [[label, mean, se], ...] }  (grade 4 math, nation, newest year NAEP reports)
+ *   RC.live.variable(code)                       -> { l, by, y, nat, c: [[label, mean, se], ...] }  (2024 grade 4 math, nation)
  * The page keeps its embedded data as the fallback, so nothing breaks if NAEP or the proxy is slow or down.
  */
 (function () {
@@ -57,9 +57,8 @@
     return labels;
   }
 
-  // Questions come from several survey years. Try the newest year first and step back
-  // until NAEP publishes results (it withholds a year when too few answered).
-  var VAR_YEARS = [2024, 2022, 2019, 2017, 2015, 2013, 2011, 2009, 2007, 2005, 2003];
+  // The search list only offers questions with published 2024 results (see tools/check-2024.html).
+  var VAR_YEARS = [2024];
   function variableYear(code, year) {
     var q = { mode: "data", subject: "mathematics", grade: 4, subscale: "MRPCM", variable: code, jurisdiction: "NT", stattype: "MN:MN", Year: year, ShowDetails: "true" };
     return proxy(q).then(function (res) {

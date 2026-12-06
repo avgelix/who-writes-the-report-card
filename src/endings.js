@@ -164,7 +164,7 @@ function showVar(code,label){
       .then(()=>{ showVar.loading=null; showVar(code,label); }); return; }
   if(!v&&live){ jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1"); $("#sbx-jarhead").textContent=label||code;
     if(showVar.err===code){ showVar.err=null; $("#sbx-jarnote").textContent="NAEP didn't answer just now. Pick the question again to retry."; }
-    else $("#sbx-jarnote").textContent=`NAEP asked this (variable ${code}) but doesn't publish fourth-grade math results for it, usually because too few schools or students answered.`;
+    else $("#sbx-jarnote").textContent=`NAEP asked this (variable ${code}) but doesn't publish 2024 fourth-grade math results for it.`;
     return; }
   if(!v){ jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1");
     $("#sbx-jarhead").textContent=label||code;
@@ -191,7 +191,7 @@ function showVar(code,label){
   });
   jars.append("line").attr("x1",40).attr("x2",W-6).attr("y1",Ys(nat)).attr("y2",Ys(nat)).attr("stroke",ink3).attr("stroke-dasharray","3 4");
   jars.append("text").attr("x",W-6).attr("y",Ys(nat)-4).attr("text-anchor","end").attr("font-size",ph?9:11).attr("fill",ink3).attr("font-family","var(--f-mono)").text(`All students ${nat.toFixed(1)}`);
-  $("#sbx-jarnote").textContent=`National, fourth-grade math, ${vy}${vy!==2024?" (the latest year NAEP reports for this question)":""}. Each jar is filled to the average score of students in that group; the loose grains on top show the margin of error. NAEP's scale has no true zero, so the jars start at 180. A gap between jars describes the groups, not why they differ (Chapter 5).`;
+  $("#sbx-jarnote").textContent=`National, fourth-grade math, 2024. Each jar is filled to the average score of students in that group; the loose grains on top show the margin of error. NAEP's scale has no true zero, so the jars start at 180. A gap between jars describes the groups, not why they differ (Chapter 5).`;
 }
 })();
 /* ------------ YOU'RE ON THE BOARD: three settings, one class, one headline ------------ */
