@@ -1,76 +1,71 @@
-# Who writes the Nation's Report Card?
+# How does the Nation's Report Card come together?
 
-A scrollytelling explainer about how the National Assessment of Educational Progress (NAEP), known as "the Nation's Report Card," gets written. It is told in the second person: **you are a nine-year-old** in a classroom on test day, and each act shows a decision made about you. Someone chooses which subjects are tested, which students take the test, which boxes on your file get filled in and by whom, where "proficient" starts, which groups get compared, and when a difference is too uncertain or a group too small to report.
+A scrolling story about how NAEP, the Nation's Report Card, turns a classroom morning into one published number. The reader is a nine-year-old taking the test. Every score on the page comes from the NAEP Data Service.
 
-The readers it was made for are members of the public. All the decisions the story shows are real and documented, and it does not suggest they were made carelessly, but makes them visible so a reader can ask who made them.
+Prototype. Not an official NCES or National Assessment Governing Board product.
 
-> This is an independent design prototype. It is **not** an official product of NCES, the National Assessment Governing Board, or the U.S. Department of Education, and it does not use their branding.
+## What's in here
 
-## What the reader does
+| Path | What it is |
+|---|---|
+| `index.html` | The site. One self-contained page, built from `src/`. GitHub Pages serves it as is. |
+| `config.js` | Supabase URL and anon key. Empty = no logging, embedded data only. |
+| `js/rc-track.js` | Anonymous event logging, one Supabase table per chapter. |
+| `js/rc-naep.js` | Live NAEP data through the `naep-proxy` edge function. Falls back to the embedded data. |
+| `src/` | Page sources (HTML, CSS, JS, embedded NAEP data) and `build.py`. |
+| `supabase/schema.sql` | Tables, permissions, the `chapter_readers` view and the `voice_counts()` function. |
+| `supabase/functions/naep-proxy/` | Edge function that calls the NAEP API, caches answers for 7 days and adds CORS headers. |
 
-The piece also collects a little input from the reader, with some friction. At three points it asks you to commit before it shows you the answer:
+## Edit and rebuild
 
-| Act | You are asked to… | Then you see… |
+```bash
+python3 src/build.py      # writes index.html
+```
+
+## Set up Supabase (once)
+
+1. Create a project at supabase.com.
+2. **SQL editor:** paste and run `supabase/schema.sql`.
+3. **Edge function:** install the Supabase CLI, then from the repo root:
+   ```bash
+   supabase login
+   supabase link --project-ref <your-project-ref>
+   supabase functions deploy naep-proxy
+   ```
+4. **Keys:** Project Settings → API. Put the Project URL and the `anon` `public` key in `config.js`. Never commit the `service_role` key.
+5. Commit and push. GitHub Pages picks it up.
+
+## What gets logged
+
+Each browser gets a random `visitor_id` (stored in localStorage) and a new `session_id` per visit. No names, emails or accounts. Browsers that send Global Privacy Control or Do Not Track are not logged at all.
+
+| Table | Chapter | Chapter-specific columns |
 |---|---|---|
-| 1. Subjects | pick up to five subjects you'd test | how often each subject has actually been tested |
-| 3. The room | guess how many of 100 students were left out of the test | the real exclusion rates, 1992 to 2022 |
-| 5. Grades | drag where "proficient" should start | where the Governing Board put it, and what share of 4th graders clear it |
+| `visits` | one row per visit | `referrer`, `lang`, `screen_w`, `path` |
+| `ch0_open` | Pick a state, guess | `state`, `guess` |
+| `ch0_prologue` | You are nine years old | `avatar` |
+| `ch1_what_gets_tested` | 1 | `subjects` |
+| `ch2_picked_not_tested` | 2 | `guess` |
+| `ch3_your_file` | 3 | `field` |
+| `ch4_proficient_line` | 4 | `line_guess`, `state` |
+| `ch5_gap` | 5 | (scroll only) |
+| `ch6_margin_of_error` | 6 | `pair_a`, `pair_b`, `sig_tries`, `sig_right` |
+| `ch7_not_shown` | 7 | `state` |
+| `ch8_your_number` | The number again | `state` |
+| `play_sandbox` | Sandbox | `subject`, `grade`, `year`, `compare_state`, `sort_order`, `query` |
+| `play_board_2028` | You're on the Board | `proficient_cut`, `level_word`, `number_format`, `students_word`, `questions`, `headline` |
+| `play_voice` | Put a voice to a number | `state`, `method` (speech or typed), `seconds`, `transcript` |
 
-You can keep scrolling without answering. The answer then appears, and the epilogue notes that you didn't choose, or that you chose after seeing the answer. Answers are saved **only in your browser** (`localStorage`). Nothing is sent anywhere.
+Every table also has `event` (`enter`, `step`, `click`, `change`, `search`, and a few chapter events such as `send` or `consent_yes`), `step`, `target`, `value` and `extra`.
 
-## Structure
+Readers per chapter:
 
-```
-index.html                 the skeleton: semantic markup and all the words
-css/
-  tokens.css               palette, type and spacing, with light and dark values
-  base.css                 reset, typography, form controls, utilities
-  story.css                page layout: hero, act titles, sticky figure + steps, gates, snapping
-  components.css           pieces in story order: chooser, chips, file, versus table, methodology
-js/
-  main.js                  entry point: builds every act and starts the scroll engine
-  state.js                 the reader: chosen face, chosen state, answers (saved locally)
-  gates.js                 "choose before you see": hides an answer until you commit or scroll past
-  scroll/
-    steps.js               which text card is active, and tells its act
-    motion.js              hero and act-title fades
-  draw/
-    faces.js               the hand-drawn kids (14 hair, 4 mouths, 4 extras)
-    doodles.js             the scribbles on the opening screen
-  acts/                    one module per act; each exports create…() → { section, onStep, redraw }
-  data/
-    naep.js                every NAEP figure the page uses, with its source
-    student-file.js        the fields on a student's file and who writes each
-    state-comparisons.js   2024 state means, standard errors and NAEP's 1,326 pairwise calls
-  lib/                     small helpers: DOM, storage, seeded random, score distribution
+```sql
+select * from chapter_readers;
 ```
 
-**Dependencies (loaded at runtime, not bundled):**
-
-- [D3 v7.8.5](https://d3js.org/) from cdnjs, used for scales, axes and data joins
-- Google Fonts: Archivo, Source Serif 4, IBM Plex Mono
+The voice section keeps **text only**. Speech is turned into text in the browser (Web Speech API); no audio is recorded or uploaded. A consent dialog explains this before the microphone turns on.
 
 ## Data
 
-Every score, percentage and significance call on the page comes from a published NAEP source. None is synthetic or simulated. The kids are drawn, but the numbers they stand for are real.
-
-- **NAEP Data Service**, retrieved October 22, 2026: which subjects and grades were assessed in which years (Act 1), and the reporting variables with their official labels (Act 4).
-- **NAEP Data Service** (main NAEP, 2024 grade 4 mathematics, accommodations-permitted sample), retrieved October 24, 2026: national and state means, standard errors, percentiles and achievement-level percentages; results by economic status and race/ethnicity; NAEP's pairwise state significance calls; and "reporting standards not met" flags.
-- **[2022 Mathematics Report Card technical appendix](https://www.nationsreportcard.gov/mathematics/supportive_files/2022_technical_appendix_math.pdf)** for the exclusion counts in Act 3, and [NCES inclusion history](https://nces.ed.gov/nationsreportcard/about/history_inclusion.aspx).
-- **[NCES technical documentation](https://nces.ed.gov/nationsreportcard/tdw/analysis/summary_rules_minimum.aspx)** for the minimum reporting sample of 62 students and the sampling-area rule.
-- **[USDA guidance on the Community Eligibility Provision](https://www.usda.gov/sites/default/files/guidance-documents/fns.sp35-2015-CEPRevisedTitleIGuidance.pdf)** for when school-lunch eligibility stopped tracking individual family income.
-- **[NCES achievement level definitions](https://nces.ed.gov/nationsreportcard/about/achieve.aspx)**.
-
-The **Methodology** section at the bottom of the page lists which NAEP variable each chart uses and explains how the Act 5 dots are placed between NAEP's eight published reference points.
-
-## Accessibility
-
-- Semantic landmarks (`header`, `main`, `section[aria-labelledby]`, `figure`/`figcaption`, `footer`), a skip link, and a single `h1` with an `h2` for each act.
-- Every chart and crowd is an `svg role="img"` with an `aria-label`. Its `figcaption` is `aria-live`, so screen readers hear each change as you scroll.
-- All choices are native inputs (checkboxes, radios, range, select) and work with the keyboard.
-- Respects `prefers-reduced-motion` (no draw-in, no fades or drifting titles, no transitions) and `prefers-color-scheme` (charts redraw when the theme changes).
-
-## Credits
-
-Concept, direction and editorial decisions: **Angela Petrone.**  
-Built with Claude (Anthropic) as a coding and research collaborator. See [`PROCESS.md`](PROCESS.md) for how this project was designed.
+See the "How this was made" section at the bottom of the page for sources, retrieval dates and methods.
