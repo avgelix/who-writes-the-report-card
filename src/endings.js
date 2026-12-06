@@ -237,7 +237,8 @@ const QLAB=c=>{ if(MINE(c)){ const t=MINE_T(c); return t.charAt(0).toUpperCase()
   const q=r.indexOf("? "); let s=(q>0&&r.length-q>6)?r.slice(q+2):r; s=s.replace(/\s*\([^)]*\)/g,"").replace(/[?.]\s*$/,"").replace(/[\u201c\u201d"]/g,"").trim(); s=s.charAt(0).toUpperCase()+s.slice(1); return s.length>80?s.slice(0,78)+"…":s; };
 const QBY=c=>{ const r=(SBV.C.find(x=>x[0]===c)||["",""])[1]; return /school-reported/i.test(r)?"school":/teacher-reported/i.test(r)?"teacher":"student"; };
 const STUDENT_Q=SBV.C.filter(([c,l])=>/student-reported/i.test(l));
-function qSearch(q){ const toks=q.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1); if(!toks.length) return [];
+const QSTOP=new Set("a an and are at be can did do does for from get got had has have how i if in is it its many much my no not of on or our so than that the their them there they this to was we were what when where which who why will with would you your".split(" "));
+function qSearch(q){ const toks=q.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2&&!QSTOP.has(x)); if(!toks.length) return [];
   return STUDENT_Q.map(([c,l])=>{ const s=(QLAB(c)+" "+l).toLowerCase(); return [c,toks.filter(x=>s.includes(x)).length+(SBV.V[c]?.5:0)]; })
     .filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]); }
 function spread(c){ const v=SBV.V[c]; if(!v) return null; const hi=v.c.reduce((a,x)=>x[1]>a[1]?x:a), lo=v.c.reduce((a,x)=>x[1]<a[1]?x:a);
