@@ -327,7 +327,7 @@ function stop(){ if(!listening) return; listening=false; clearInterval(tick); tr
 mic.addEventListener("click",()=>{ if(listening) stop(); else start(); });
 $("#vc-redo").addEventListener("click",()=>{ txt.value=""; prog(0); $("#vc-time").textContent="1:00"; showRec(); start(); });
 async function send(text){
-  let st=ans.state||null; if(!st&&backend&&backend.geoState){ try{ st=await backend.geoState(); }catch(e){} } st=st||HOME;
+  let st=ans.state||null; if(!st&&backend&&backend.geoState){ try{ st=await backend.geoState(); }catch(e){} } // no state picked: leave it empty rather than guessing
   const meta={kind:"text",method,seconds:Math.round(secs),state:st,at:Date.now()};
   try{ if(backend) await backend.upload(text,meta); }catch(e){ status.textContent="That didn't send. Please try again in a moment."; return; }
   ans.voice={sent:true,kind:"text",method,seconds:meta.seconds,state:st}; save();
