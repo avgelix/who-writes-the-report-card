@@ -2,7 +2,7 @@
  *
  * Sets window.RC.live, which the page uses when it is present:
  *   RC.live.sandbox(subject, grade, year, home) -> { m: {CODE: [mean, se]}, calls: {CODE: "H"|"E"|"L"} }
- *   RC.live.variable(code)                       -> { l, by, c: [[label, mean, se], ...] }  (2024 grade 4 math, nation)
+ *   RC.live.variable(code)                       -> { l, by, y, nat, c: [[label, mean, se], ...] }  (grade 4 math, nation, newest year NAEP reports)
  * The page keeps its embedded data as the fallback, so nothing breaks if NAEP or the proxy is slow or down.
  */
 (function () {
@@ -57,15 +57,33 @@
     return labels;
   }
 
+  // Questions come from several survey years. Try the newest year first and step back
+  // until NAEP publishes results (it withholds a year when too few answered).
+  var VAR_YEARS = [2024, 2022, 2019, 2017, 2015, 2013, 2011, 2009, 2007, 2005, 2003];
+  function variableYear(code, year) {
+    var q = { mode: "data", subject: "mathematics", grade: 4, subscale: "MRPCM", variable: code, jurisdiction: "NT", stattype: "MN:MN", Year: year, ShowDetails: "true" };
+    return proxy(q).then(function (res) {
+      return bestSample(res).filter(function (r) { return r.isStatDisplayable && r.value != null && r.value !== 999 && !/^(missing|omitted|multiple)/i.test(r.varValueLabel || ""); });
+    }, function (err) { if (/no result/.test(err.message)) return []; throw err; });
+  }
   function variable(code) {
-    var q = { mode: "data", subject: "mathematics", grade: 4, subscale: "MRPCM", variable: code, jurisdiction: "NT", stattype: "MN:MN", Year: 2024, ShowDetails: "true" };
-    return Promise.all([proxy(q), questionLabels().catch(function () { return {}; })]).then(function (res) {
-      var rows = bestSample(res[0]).filter(function (r) { return r.isStatDisplayable && r.value != null && !/^(missing|omitted|multiple)/i.test(r.varValueLabel || ""); });
-      rows.sort(function (a, b) { return (+a.varValue) - (+b.varValue); });
-      var meta = res[1][code] || {}, long = meta.longLabel || "";
+    var i = 0;
+    function next() {
+      if (i >= VAR_YEARS.length) return Promise.resolve(null);
+      var y = VAR_YEARS[i++];
+      return variableYear(code, y).then(function (rows) { return rows.length ? { y: y, rows: rows } : next(); });
+    }
+    return Promise.all([next(), questionLabels().catch(function () { return {}; })]).then(function (res) {
+      var found = res[0], meta = res[1][code] || {}, long = meta.longLabel || "";
       var by = /school-reported/i.test(long) ? "school" : /student-reported/i.test(long) ? "student" : "NAEP";
-      return { l: meta.shortLabel || (rows[0] && rows[0].variableLabel) || code, by: by,
-               c: rows.map(function (r) { return [r.varValueLabel, r.value, r.stdError]; }) };
+      if (!found) return { l: meta.shortLabel || code, by: by, c: [] };
+      var rows = found.rows.slice().sort(function (a, b) { return (+a.varValue) - (+b.varValue); });
+      var nat = proxy({ mode: "data", subject: "mathematics", grade: 4, subscale: "MRPCM", variable: "TOTAL", jurisdiction: "NT", stattype: "MN:MN", Year: found.y })
+        .then(function (t) { var r = bestSample(t)[0]; return r && r.value; }, function () { return null; });
+      return nat.then(function (n) {
+        return { l: meta.shortLabel || rows[0].variableLabel || code, by: by, y: found.y, nat: n,
+                 c: rows.map(function (r) { return [r.varValueLabel, r.value, r.stdError]; }) };
+      });
     });
   }
 

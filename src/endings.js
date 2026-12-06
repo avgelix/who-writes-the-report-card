@@ -48,7 +48,7 @@ function draw(){
   if(live&&!(lk in LIVE)){ LIVE[lk]=null; live.sandbox(subjSel.value,+gradeSel.value,yr,home).then(L=>{ LIVE[lk]=L; if(lk===`${subjSel.value}|${gradeSel.value}|${yearSel.value}|${homeSel.value}`) draw(); }).catch(()=>{ delete LIVE[lk]; }); }
   const Y=(LIVE[lk]&&Object.keys(LIVE[lk].m).length)?LIVE[lk]:(SD[key]&&SD[key][yr]);
   if(!Y){ fig.selectAll("*").remove(); fig.attr("viewBox","0 0 10 1"); $("#sbx-legend").innerHTML="";
-    $("#sbx-read").textContent=""; $("#sbx-note").textContent=LIVE[lk]===null?"Getting these results from NAEP…":"NAEP didn't return results for this selection. Try another year."; return; }
+    $("#sbx-read").textContent=""; $("#sbx-note").textContent=LIVE[lk]===null?"Loading these results from NAEP…":"NAEP didn't return results for this selection. Try another year."; return; }
   curY=Y;
   const ph=PH(), W=ph?380:1200, labW=ph?34:130, rh=ph?14:17, top=38, padR=ph?10:30;
   let rows=Object.keys(Y.m).filter(c=>c!=="NT");
@@ -95,7 +95,7 @@ function draw(){
   const notes=[];
   if(!Y.m[home]) notes.push(`${hn} has no result for this subject, grade and year.`);
   const pending=window.RC&&window.RC.live&&LIVE[`${key}|${yr}|${home}`]===null;
-  if(!g) notes.push(pending?"Getting NAEP's state-by-state comparisons from NAEP. The piles will be colored in a few seconds."
+  if(!g) notes.push(pending?"Loading NAEP's state-by-state comparisons. The piles will be colored in a few seconds."
     :window.RC&&window.RC.live?"NAEP didn't return state-by-state comparisons for this selection, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart."
     :"This copy of the page doesn't include NAEP's state-by-state comparisons for this year, so piles aren't colored. Where two piles overlap a lot, NAEP usually can't tell them apart.");
   if(Y.s==="R2") notes.push("In this year, students who needed accommodations, like extra time, weren't tested (Chapter 2), so results aren't directly comparable with later years.");
@@ -152,13 +152,20 @@ function qInfo(code){
     d.append(a,b); box.appendChild(d); };
   if(text) row(isQ?"The question":"What it records", isQ?`“${text}”`:text.charAt(0).toUpperCase()+text.slice(1));
   row("Answered by", who.charAt(0).toUpperCase()+who.slice(1));
-  row("Answer options", v?v.c.map(c=>c[0]):"Not saved in this page.");
+  row("Answer options", v?v.c.map(c=>c[0]):showVar.loading===code?"Loading…":showVar.none[code]?"NAEP doesn't publish results for this question.":"Not saved in this page.");
 }
-showVar.tried={};
+showVar.tried={}; showVar.none={}; showVar.loading=null;
 function showVar(code,label){
   const wrap=$("#sbx-jarwrap"); wrap.hidden=false; const v=SBV.V[code]; qInfo(code);
-  if(!v&&window.RC&&RC.live&&!showVar.tried[code]){ showVar.tried[code]=1; jars.selectAll("*").remove(); $("#sbx-jarhead").textContent=label||code; $("#sbx-jarnote").textContent="Getting this from NAEP…";
-    RC.live.variable(code).then(lv=>{ if(lv&&lv.c.length){ SBV.V[code]=lv; } showVar(code,label); }).catch(()=>showVar(code,label)); return; }
+  const live=window.RC&&RC.live;
+  if(!v&&live&&!showVar.tried[code]){ showVar.tried[code]=1; showVar.loading=code; qInfo(code); jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1"); $("#sbx-jarhead").textContent=label||code; $("#sbx-jarnote").textContent="Loading this question's results from NAEP…";
+    RC.live.variable(code).then(lv=>{ if(lv&&lv.c.length) SBV.V[code]=lv; else showVar.none[code]=1; })
+      .catch(()=>{ delete showVar.tried[code]; showVar.err=code; })
+      .then(()=>{ showVar.loading=null; showVar(code,label); }); return; }
+  if(!v&&live){ jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1"); $("#sbx-jarhead").textContent=label||code;
+    if(showVar.err===code){ showVar.err=null; $("#sbx-jarnote").textContent="NAEP didn't answer just now. Pick the question again to retry."; }
+    else $("#sbx-jarnote").textContent=`NAEP asked this (variable ${code}) but doesn't publish fourth-grade math results for it, usually because too few schools or students answered.`;
+    return; }
   if(!v){ jars.selectAll("*").remove(); jars.attr("viewBox","0 0 10 1");
     $("#sbx-jarhead").textContent=label||code;
     $("#sbx-jarnote").textContent=`NAEP asked this (variable ${code}), but its results aren't saved in this page yet. The saved questions are the ones under the search box.`; return; }
@@ -168,7 +175,7 @@ function showVar(code,label){
   const Ylo=180, Yhi=270, Ys=d3.scaleLinear().domain([Ylo,Yhi]).range([H-b,t]);
   const ink=css("--ink"), ink3=css("--ink-3"), sand=getComputedStyle($("#sandbox")).getPropertyValue("--sand").trim(), wood=getComputedStyle($("#sandbox")).getPropertyValue("--wood").trim();
   jars.append("g").attr("class","axis").attr("transform",`translate(36,0)`).call(d3.axisLeft(Ys).tickValues([180,200,220,240,260]).tickSize(3)).selectAll("text").attr("font-size",ph?9:11);
-  const nat=SD["mathematics|4"][2024].m.NT[0];
+  const vy=v.y||2024, nat=v.nat||((SD["mathematics|4"][vy]||SD["mathematics|4"][2024]).m.NT[0]);
   const slot=(W-50)/n, jw=Math.min(slot*.62,90);
   v.c.forEach(([lab,m,se],i)=>{
     const cx=50+slot*(i+.5), x0=cx-jw/2, yb=Ys(Ylo), ym=Ys(m);
@@ -184,7 +191,7 @@ function showVar(code,label){
   });
   jars.append("line").attr("x1",40).attr("x2",W-6).attr("y1",Ys(nat)).attr("y2",Ys(nat)).attr("stroke",ink3).attr("stroke-dasharray","3 4");
   jars.append("text").attr("x",W-6).attr("y",Ys(nat)-4).attr("text-anchor","end").attr("font-size",ph?9:11).attr("fill",ink3).attr("font-family","var(--f-mono)").text(`All students ${nat.toFixed(1)}`);
-  $("#sbx-jarnote").textContent=`National, fourth-grade math, 2024. Each jar is filled to the average score of students in that group; the loose grains on top show the margin of error. NAEP's scale has no true zero, so the jars start at 180. A gap between jars describes the groups, not why they differ (Chapter 5).`;
+  $("#sbx-jarnote").textContent=`National, fourth-grade math, ${vy}${vy!==2024?" (the latest year NAEP reports for this question)":""}. Each jar is filled to the average score of students in that group; the loose grains on top show the margin of error. NAEP's scale has no true zero, so the jars start at 180. A gap between jars describes the groups, not why they differ (Chapter 5).`;
 }
 })();
 /* ------------ YOU'RE ON THE BOARD: three settings, one class, one headline ------------ */
