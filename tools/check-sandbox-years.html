@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Check sandbox years</title>
+<script src="../config.js"></script>
+<pre id="out">running…</pre>
+<script>
+// Maintenance tool: which subject / grade / year combinations have state-level results in the NAEP Data Service.
+const C=window.RC_CONFIG, U=C.supabaseUrl+"/functions/v1/naep-proxy?";
+const SUB={mathematics:"MRPCM",reading:"RRPCM",science:"SRPUV",writing:"WRIRP"};
+const YEARS=[];for(let y=1990;y<=2024;y++)YEARS.push(y);
+const JOBS=[];for(const s in SUB)for(const g of [4,8,12])for(const y of YEARS)JOBS.push([s,g,y]);
+async function one([s,g,y]){
+  const q=new URLSearchParams({mode:"data",subject:s,grade:g,subscale:SUB[s],variable:"TOTAL",jurisdiction:"CA,TX,NY,FL,IL,OH,NT",stattype:"MN:MN",Year:y});
+  for(let t=0;t<2;t++){ try{ const r=await fetch(U+q,{headers:{apikey:C.supabaseAnonKey}}); if(!r.ok) return 0; const j=await r.json();
+    return new Set((j.result||[]).filter(r=>r.jurisdiction!=="NT"&&r.isStatDisplayable&&r.value!=null&&r.value!==999).map(r=>r.jurisdiction)).size; }catch(e){} }
+  return -1;
+}
+(async()=>{ const res={}; let i=0; const out=document.getElementById("out");
+  async function w(){ while(i<JOBS.length){ const j=JOBS[i++]; res[j.join("|")]=await one(j); out.textContent="done "+Object.keys(res).length+"/"+JOBS.length; } }
+  await Promise.all(Array.from({length:6},w));
+  const by={}; for(const k in res){ if(res[k]>0){ const [s,g,y]=k.split("|"); (by[s+"|"+g]=by[s+"|"+g]||[]).push(+y+":"+res[k]); } }
+  for(const k in by) by[k].sort();
+  out.textContent="FINISHED\n"+JSON.stringify(by)+"\nERR="+JSON.stringify(Object.keys(res).filter(k=>res[k]<0));
+})();
+</script>

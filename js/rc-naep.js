@@ -12,7 +12,15 @@
   var KEY = CFG.supabaseAnonKey || "";
   if (!URL_ || !KEY || CFG.liveNaep === false) return;
 
-  var SUBSCALE = { mathematics: "MRPCM", reading: "RRPCM", science: "SRPUV" };
+  var SUBSCALE = { mathematics: "MRPCM", reading: "RRPCM", science: "SRPUV", writing: "WRIRP" };
+  // Grade 12 math uses its own scale since 2005; science before 2009 used the earlier framework's scale.
+  function subscaleFor(subject, grade, year) {
+    if (subject === "mathematics" && +grade === 12) return "MWPCM";
+    if (subject === "science" && +year < 2009) return "SRPCM";
+    return SUBSCALE[subject];
+  }
+  // Before 1998 (math, reading, science) NAEP's state results come only from the sample tested without accommodations.
+  function yearFor(subject, year) { return (+year < 1998 && subject !== "writing") ? year + "R2" : String(year); }
   var JURIS = ["NT","AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
   var cache = {};
 
@@ -32,7 +40,7 @@
   }
 
   function sandbox(subject, grade, year, home) {
-    var base = { subject: subject, grade: grade, subscale: SUBSCALE[subject], Year: year, stattype: "MN:MN" };
+    var base = { subject: subject, grade: grade, subscale: subscaleFor(subject, grade, year), Year: yearFor(subject, year), stattype: "MN:MN" };
     var data = proxy(Object.assign({ mode: "data", variable: "TOTAL", jurisdiction: JURIS.join(","), ShowDetails: "true" }, base));
     var sig = proxy(Object.assign({ mode: "sigvs", variable: "TOTAL", focal: home, targets: JURIS.filter(function (j) { return j !== home && j !== "NT"; }).join(",") }, base));
     return Promise.all([data, sig.catch(function () { return []; })]).then(function (res) {
@@ -43,7 +51,7 @@
         // NAEP compares the focal state (home) with the target; the page wants the target relative to home
         calls[r.targetJurisdiction] = r.sig === "HIGHER" ? "L" : r.sig === "LOWER" ? "H" : r.sig === "EQUAL" ? "E" : undefined;
       });
-      return { m: m, calls: Object.keys(calls).length ? calls : null };
+      return { m: m, calls: Object.keys(calls).length ? calls : null, s: /R2$/.test(base.Year) ? "R2" : undefined };
     });
   }
 
