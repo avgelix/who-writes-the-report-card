@@ -2126,7 +2126,7 @@ function render(){
     const naepQ=C.ask.filter(c=>!MINE(c)), ownQ=C.ask.filter(MINE), addedN=added.filter(c=>!MINE(c));
     parts.push(!C.ask.length?"This year, students answered no questions beyond the test itself."
       :(naepQ.length?`Alongside the test, students answered questions about ${lj(naepQ.map(low))}${addedN.length?`, ${addedN.length===1?"one":"some"} of them new this year`:""}.`:"")
-       +(ownQ.length?`${naepQ.length?" ":""}They were also asked ${ownQ.length===1?"a new question":"new questions"} written by a Board member: ${lj(ownQ.map(c=>`“${MINE_T(c).charAt(0).toUpperCase()+MINE_T(c).slice(1)}”`))}`+".":""));
+       +(ownQ.length?(t=>/[?.!]”$/.test(t)?t:t+".")(`${naepQ.length?" ":""}They were also asked ${ownQ.length===1?"a new question":"new questions"} written by a Board member: ${lj(ownQ.map(c=>`“${MINE_T(c).charAt(0).toUpperCase()+MINE_T(c).slice(1)}”`))}`):""));
     if(off.length) parts.push(off.length===1?`The question about ${low(off[0])} was dropped.`:`Questions about ${lj(off.map(low))} were dropped.`);
     if(f!==1) parts.push(`States tested ${f<1?"fewer":"more"} students than in 2024, so ${stN()}'s average is known only to within about ${moe(f).toFixed(1)} points, an estimate.`);
     $("#b3-dek").textContent=parts.join(" "); }
