@@ -231,11 +231,14 @@ function fmts(p){ const pr=Math.round(p), out=[];
 function curFmt(p){ const f=fmts(p); let i=f.findIndex(x=>x.k===C.fmt); if(i<0){ i=0; } return f[i]; }
 // the questionnaire: NAEP's own question list for 2024 grade 4 math; results saved for the ones in SBV.V
 const QSHORT={B013801:"Books at home",B034401:"Internet at home",B018101:"Days absent",B034101:"Effort on the test",B034405:"A computer at home",B034406:"A tablet at home"};
-const QLAB=c=>{ if(QSHORT[c]) return QSHORT[c]; if(SBV.V[c]) return SBV.V[c].l; const r=(SBV.C.find(x=>x[0]===c)||[c,c])[1].replace(/\s*\((student|school|teacher)-reported\)\s*$/i,"");
+// a question the reader writes in is stored as "U:" plus their words; NAEP has no results for it
+const MINE=c=>typeof c==="string"&&c.startsWith("U:"), MINE_T=c=>c.slice(2);
+const QLAB=c=>{ if(MINE(c)){ const t=MINE_T(c); return t.charAt(0).toUpperCase()+t.slice(1); } if(QSHORT[c]) return QSHORT[c]; if(SBV.V[c]) return SBV.V[c].l; const r=(SBV.C.find(x=>x[0]===c)||[c,c])[1].replace(/\s*\((student|school|teacher)-reported\)\s*$/i,"");
   const q=r.indexOf("? "); let s=(q>0&&r.length-q>6)?r.slice(q+2):r; s=s.replace(/\s*\([^)]*\)/g,"").replace(/[?.]\s*$/,"").replace(/[\u201c\u201d"]/g,"").trim(); s=s.charAt(0).toUpperCase()+s.slice(1); return s.length>80?s.slice(0,78)+"…":s; };
 const QBY=c=>{ const r=(SBV.C.find(x=>x[0]===c)||["",""])[1]; return /school-reported/i.test(r)?"school":/teacher-reported/i.test(r)?"teacher":"student"; };
 const STUDENT_Q=SBV.C.filter(([c,l])=>/student-reported/i.test(l));
-function qSearch(q){ const toks=q.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1); if(!toks.length) return [];
+const QSTOP=new Set("a an and are at be can did do does for from get got had has have how i if in is it its many much my no not of on or our so than that the their them there they this to was we were what when where which who why will with would you your".split(" "));
+function qSearch(q){ const toks=q.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>1&&!QSTOP.has(x)); if(!toks.length) return [];
   return STUDENT_Q.map(([c,l])=>{ const s=(QLAB(c)+" "+l).toLowerCase(); return [c,toks.filter(x=>s.includes(x)).length+(SBV.V[c]?.5:0)]; })
     .filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]); }
 function spread(c){ const v=SBV.V[c]; if(!v) return null; const hi=v.c.reduce((a,x)=>x[1]>a[1]?x:a), lo=v.c.reduce((a,x)=>x[1]<a[1]?x:a);
@@ -264,9 +267,9 @@ function render(){
   renderAsk();
   $("#b3-cut").value=C.cut; $("#b3-cutv").textContent=C.cut;
   const off=TODAY.ask.filter(c=>!C.ask.includes(c)), added=C.ask.filter(c=>!TODAY.ask.includes(c));
-  const sp=C.ask.map(c=>spread(c)?`${QLAB(c)} (${spread(c)})`:null).filter(Boolean), unsaved=C.ask.filter(c=>!spread(c));
+  const sp=C.ask.map(c=>spread(c)?`${QLAB(c)} (${spread(c)})`:null).filter(Boolean), unsaved=C.ask.filter(c=>!spread(c)&&!MINE(c)), mine=C.ask.filter(MINE);
   $("#b3-c2").textContent=!C.ask.length?"No questions: the whole session goes to the test, and reports can only describe students by what schools already record, like sex or disability status."
-    :`Each question takes time from the test, and lets reports split students by the answer.`+(sp.length?` Grade 4 math averages, 2024: ${sp.join("; ")}.`:"")+(unsaved.length?` ${unsaved.length===1?"One question you picked has":`${unsaved.length} questions you picked have`} no results saved in this page.`:"");
+    :`Each question takes time from the test, and lets reports split students by the answer.`+(sp.length?` Grade 4 math averages, 2024: ${sp.join("; ")}.`:"")+(unsaved.length?` ${unsaved.length===1?"One question you picked has":`${unsaved.length} questions you picked have`} no results saved in this page.`:"")+(mine.length?(mine.length===1?" The question you wrote is new, so NAEP has no answers to it yet.":" The questions you wrote are new, so NAEP has no answers to them yet."):"");
   const pr=Math.round(p);
   $("#b3-c3").textContent=`${pr} in 100 tested students meet your bar. ${C.cut===249?"That's today's line.":`Same answers, ${Math.abs(pr-39)} points ${pr>39?"more":"fewer"} than today's 39.`} The Board says Proficient is not the same as grade level.`;
   const F=curFmt(p); $("#b3-pct").textContent=F.lead; $("#b3-tail").textContent=F.tail; const Wh=WHO[C.who||0]; $("#b3-who").textContent=Wh.w;
@@ -274,8 +277,11 @@ function render(){
   { const f=SF[C.smp], parts=[];
     parts.push(`To count as “${C.word}”, a fourth grader needed at least ${C.cut} points on NAEP's 500-point scale${C.cut===249?", the same bar as in 2024":C.cut>249?`, ${C.cut-249} points higher than in 2024`:`, ${249-C.cut} points lower than in 2024`}.`);
     const lj=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+(a.length>2?",":"")+" and "+a[a.length-1];
-    const low=c=>QLAB(c).charAt(0).toLowerCase()+QLAB(c).slice(1);
-    parts.push(C.ask.length?`Alongside the test, students answered questions about ${lj(C.ask.map(low))}${added.length?`, ${added.length===1?"one":"some"} of them new this year`:""}.`:"This year, students answered no questions beyond the test itself.");
+    const low=c=>MINE(c)?`“${MINE_T(c).replace(/[?.!]+$/,"")}”`:QLAB(c).charAt(0).toLowerCase()+QLAB(c).slice(1);
+    const naepQ=C.ask.filter(c=>!MINE(c)), ownQ=C.ask.filter(MINE), addedN=added.filter(c=>!MINE(c));
+    parts.push(!C.ask.length?"This year, students answered no questions beyond the test itself."
+      :(naepQ.length?`Alongside the test, students answered questions about ${lj(naepQ.map(low))}${addedN.length?`, ${addedN.length===1?"one":"some"} of them new this year`:""}.`:"")
+       +(ownQ.length?(t=>/[?.!]”$/.test(t)?t:t+".")(`${naepQ.length?" ":""}They were also asked ${ownQ.length===1?"a new question":"new questions"} written by a Board member: ${lj(ownQ.map(c=>`“${MINE_T(c).charAt(0).toUpperCase()+MINE_T(c).slice(1)}”`))}`):""));
     if(off.length) parts.push(off.length===1?`The question about ${low(off[0])} was dropped.`:`Questions about ${lj(off.map(low))} were dropped.`);
     if(f!==1) parts.push(`States tested ${f<1?"fewer":"more"} students than in 2024, so ${stN()}'s average is known only to within about ${moe(f).toFixed(1)} points, an estimate.`);
     $("#b3-dek").textContent=parts.join(" "); }
@@ -292,10 +298,15 @@ function renderAsk(){ const box=$("#b3-asked"); box.innerHTML="";
     b.textContent="+ "+QLAB(c); b.addEventListener("click",()=>{ C.ask.push(c); changed(); }); box.appendChild(b); });
 }
 function showSugg(codes,q){ const box=$("#b3-sugg"); box.innerHTML="";
-  if(!codes.length){ box.innerHTML='<p class="note"></p>'; box.firstChild.textContent=`No student question matched “${q}”. Try a simpler word.`; return; }
+  if(!codes.length){ const p=document.createElement("p"); p.className="note"; p.textContent="NAEP doesn't ask students that. Add it as your own question:"; box.appendChild(p); }
   codes.forEach(c=>{ const have=C.ask.includes(c), b=document.createElement("button"); b.type="button"; b.className="b3-hit"+(have?" have":"");
     b.innerHTML='<span></span><span class="tag"></span>'; b.firstChild.textContent=QLAB(c); b.lastChild.textContent=have?"On the questionnaire":SBV.V[c]?"Add · results saved":"Add";
     b.addEventListener("click",()=>{ if(!C.ask.includes(c)) C.ask.push(c); else C.ask=C.ask.filter(x=>x!==c); changed(); showSugg(codes,q); }); box.appendChild(b); });
+  // always offer the reader's own wording as a question of their own
+  const t=q.replace(/\s+/g," ").trim().slice(0,80), mc="U:"+t, have=C.ask.includes(mc), w=document.createElement("button");
+  w.type="button"; w.className="b3-hit mine"+(have?" have":""); w.innerHTML='<span></span><span class="tag"></span>';
+  w.firstChild.textContent=`“${t.charAt(0).toUpperCase()+t.slice(1)}”`; w.lastChild.textContent=have?"On the questionnaire":"Add as my own question";
+  w.addEventListener("click",()=>{ if(!C.ask.includes(mc)) C.ask.push(mc); else C.ask=C.ask.filter(x=>x!==mc); changed(); showSugg(codes,q); }); box.appendChild(w);
 }
 $("#b3-askform").addEventListener("submit",e=>{ e.preventDefault(); const q=$("#b3-askq").value.trim(); if(!q){ $("#b3-sugg").innerHTML=""; return; } showSugg(qSearch(q),q); });
 ["computer","teachers","effort","mother"].forEach(w=>{ const b=document.createElement("button"); b.type="button"; b.textContent=w; b.addEventListener("click",()=>{ $("#b3-askq").value=w; showSugg(qSearch(w),w); }); $("#b3-try").appendChild(b); });
